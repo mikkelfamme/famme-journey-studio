@@ -114,7 +114,7 @@ function chooseHandle(node: JourneyNode, other: JourneyNode, usage: Map<string, 
     const useA = usage.get(a) ?? 0;
     const useB = usage.get(b) ?? 0;
     // Prefer unused physical ports before reusing one, so parallel routes get
-    // visually separate entry/exit points during Tidy and static export.
+    // visually separate entry/exit points during Tidy.
     if (useA !== useB) return useA - useB;
     const sidePenaltyA = handleSide(a) === preferredSide ? 0 : 1;
     const sidePenaltyB = handleSide(b) === preferredSide ? 0 : 1;
@@ -126,7 +126,7 @@ function chooseHandle(node: JourneyNode, other: JourneyNode, usage: Map<string, 
 }
 
 /**
- * Reassign handles after automatic layout/static export to spread sibling
+ * Reassign handles after automatic layout (never during export) to spread sibling
  * routes over the ten available physical ports. Because every port is now
  * bidirectional, both source and target endpoints may use any side.
  */
@@ -135,6 +135,13 @@ export function redistributeJourneyEdgeHandles(nodes: JourneyNode[], edges: Jour
   const nodeMap = new Map(nodes.map(node => [node.id, node]));
   const next = normalized.map(edge => ({ ...edge }));
 
+  // A port is a single physical location even when both endpoint roles use it.
+  const usageByNode = new Map<string, Map<string, number>>();
+  const usageFor = (id: string) => {
+    let usage = usageByNode.get(id);
+    if (!usage) { usage = new Map<string, number>(); usageByNode.set(id, usage); }
+    return usage;
+  };
   const outgoing = new Map<string, JourneyEdge[]>();
   const incoming = new Map<string, JourneyEdge[]>();
   for (const edge of next) {
@@ -145,7 +152,7 @@ export function redistributeJourneyEdgeHandles(nodes: JourneyNode[], edges: Jour
   for (const [sourceId, group] of outgoing) {
     const source = nodeMap.get(sourceId);
     if (!source) continue;
-    const usage = new Map<string, number>();
+    const usage = usageFor(sourceId);
     const ordered = [...group].sort((a, b) => {
       const aTarget = nodeMap.get(a.target);
       const bTarget = nodeMap.get(b.target);
@@ -164,7 +171,7 @@ export function redistributeJourneyEdgeHandles(nodes: JourneyNode[], edges: Jour
   for (const [targetId, group] of incoming) {
     const target = nodeMap.get(targetId);
     if (!target) continue;
-    const usage = new Map<string, number>();
+    const usage = usageFor(targetId);
     const ordered = [...group].sort((a, b) => {
       const aSource = nodeMap.get(a.source);
       const bSource = nodeMap.get(b.source);

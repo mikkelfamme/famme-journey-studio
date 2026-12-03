@@ -365,3 +365,42 @@ input,select,textarea{border-color:#d8dee7;border-radius:10px;background:#fff;mi
 .journey-handle.bidirectional{border-color:#6f7fd4!important;background:#fff!important;opacity:0!important}
 .journey-node:hover .journey-handle.bidirectional,.journey-node.selected .journey-handle.bidirectional{opacity:.86!important}
 .journey-handle.bidirectional:hover{opacity:1!important;background:#4f63dc!important;border-color:#4f63dc!important;transform:scale(1.35)!important}
+
+/* RC12.15 - Editorial diagram system (Journey Studio identity, Diagram Design principles). */
+.canvas-wrap,.viewer-canvas,.stage-backdrop{background:#f8fafc!important}
+.stage-backdrop-fill-top{background:#f1f3fc}.stage-backdrop-fill-middle{background:#eff5f8}.stage-backdrop-fill-bottom{background:#edf6f1}.stage-backdrop-fill-lifecycle{background:#faf5ea}
+.stage-backdrop-separator{background:#d1dbe5}.stage-backdrop-label{display:flex;align-items:center;gap:7px;top:14px;background:transparent;border:0;border-radius:0;box-shadow:none;padding:5px 6px;font-size:10px;font-weight:700;letter-spacing:.065em;transition:none}
+.stage-backdrop-label b{display:grid;place-items:center;width:22px;height:20px;flex-shrink:0;border:1px solid currentColor;border-radius:4px;font-size:9px;letter-spacing:.02em}
+.stage-backdrop-label-top{color:#4657a9}.stage-backdrop-label-middle{color:#416678}.stage-backdrop-label-bottom{color:#28654e}.stage-backdrop-label-lifecycle{color:#795b24}
+.stage-backdrop-vertical .stage-backdrop-label{transition:none}
+.canvas-wrap .react-flow__background,.viewer-canvas .react-flow__background{opacity:.13!important}
+.journey-node{width:252px!important;min-height:96px!important;padding:14px 14px 12px!important;background:var(--node-fill,#fff)!important;border:1px solid #d1dbe5!important;border-top:3px solid var(--node-accent)!important;border-radius:8px!important;box-shadow:none!important;transform:none!important;color:#172438}
+.journey-node:hover{border-color:#a6b5c5!important;border-top-color:var(--node-accent)!important;box-shadow:none!important;transform:none!important}
+.journey-node.selected,.viewer-screen .journey-node.selected,.react-flow__node.selected.path-active .journey-node{border-color:#4055c7!important;border-top-color:var(--node-accent)!important;box-shadow:0 0 0 2px #4055c745!important}
+.journey-node.node-conversion,.journey-node.node-lead,.journey-node.node-booking{border-color:#9cbeae!important;border-top-color:var(--node-accent)!important}
+.journey-node .node-head{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.journey-node .node-icon{width:28px!important;height:28px!important;border-radius:5px;border:0;background:color-mix(in srgb,var(--node-accent) 9%,white)}
+.node-head-copy{min-width:0}.node-meta{display:flex;align-items:baseline;gap:5px;justify-content:space-between;min-width:0}
+.journey-node .node-kicker{font-size:9px!important;letter-spacing:.04em!important;line-height:1.2;color:#4b5c70;font-weight:700;margin:0!important;overflow-wrap:anywhere;min-width:0}
+.journey-node .node-stage{font-size:8.5px!important;letter-spacing:.03em;color:var(--node-stage-ink,#4b5c70);background:transparent!important;border-radius:0;padding:0!important;font-weight:700;flex-shrink:0}
+.journey-node .node-title{font-size:15px!important;line-height:1.22!important;font-weight:650;letter-spacing:-.01em;margin-top:8px!important;color:#172438}
+.journey-node .node-desc{font-size:11px!important;line-height:1.4!important;color:#4b5c70!important;margin:10px 0 0!important;overflow-wrap:anywhere}
+.journey-node .node-signals{border-top:1px solid #d1dbe5!important;gap:4px;flex-wrap:wrap;margin-top:10px;padding-top:7px}
+.journey-node .node-signals span,.viewer-screen .journey-node .node-signals span{font-size:8.5px!important;color:#4b5c70!important;font-weight:650!important;border:1px solid #d1dbe5!important;border-radius:3px;background:#fff!important;padding:3px 4px}
+.journey-node-compact-tracking{width:138px!important;height:48px!important;min-height:48px!important;padding:0 11px!important;border-top:1px solid #d1dbe5!important;border-radius:8px!important;background:var(--node-fill,#fff)!important}
+.journey-node-compact-tracking::before{left:1px;top:8px;bottom:8px;width:3px;border-radius:2px}
+.compact-tracking-content{font-size:11px;font-weight:650;line-height:1.18;color:#172438}
+.compact-tracking-content span{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.journey-handle.bidirectional:hover{transform:translate(-50%,0)!important}
+/* React Flow's own handle transforms center the ports; never move them on hover. */
+.journey-handle.bidirectional.react-flow__handle-top:hover{transform:translate(-50%,0)!important}
+.journey-handle.bidirectional.react-flow__handle-bottom:hover{transform:translate(-50%,0)!important}
+.journey-handle.bidirectional.react-flow__handle-left:hover{transform:translate(0,-50%)!important}
+.journey-handle.bidirectional.react-flow__handle-right:hover{transform:translate(0,-50%)!important}
+.react-flow__edge.fjs-flow-edge .react-flow__edge-path,.viewer-screen .react-flow__edge.fjs-flow-edge .react-flow__edge-path{stroke:#65778b!important;stroke-width:1.9!important;filter:none!important;animation:none!important;stroke-dasharray:none}
+.react-flow__edge.fjs-attached-edge .react-flow__edge-path{stroke-width:2.5!important}
+.react-flow__edge.fjs-flow-edge:hover .react-flow__edge-path,.react-flow__edge.fjs-flow-edge.selected .react-flow__edge-path,.react-flow__edge.fjs-flow-edge.path-active .react-flow__edge-path{stroke:#4055c7!important;stroke-width:2.5!important;filter:none!important}
+.fjs-edge-label{display:flex;align-items:center;justify-content:center;flex-direction:column;box-sizing:border-box;padding:4px 7px;background:#fff;border:1px solid #d1dbe5;border-radius:4px;box-shadow:none;font-size:10px;font-weight:600;line-height:13px;color:#4b5c70;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.fjs-edge-label span{display:block;width:100%}.fjs-edge-label.selected{border-color:#4055c7;box-shadow:0 0 0 1px #4055c7}
+.print-graph-frame{background:#f8fafc;border:1px solid #d1dbe5;border-radius:6px;overflow:hidden}.print-graph{display:block;width:100%;height:auto;max-height:168mm}
+.print-report-head h1{font-size:24px;letter-spacing:-.025em;font-weight:650;color:#172438}.print-report-head p,.print-detail-card p{color:#4b5c70}.print-detail-card{border-color:#d1dbe5;border-radius:6px}.print-detail-card-head span{white-space:normal}

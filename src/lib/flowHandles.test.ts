@@ -55,6 +55,13 @@ describe('bidirectional journey handles', () => {
     expect(edges.filter(item => item.target === 'd')).toHaveLength(2);
   });
 
+  it('shares physical port allocation between outgoing and incoming edges during Tidy', () => {
+    const nodes = [node('a', 0, 0), node('b', 0, 300)];
+    const edges = redistributeJourneyEdgeHandles(nodes, [edge('ab', 'a', 'b'), edge('ba', 'b', 'a')]);
+    expect(edges[0].sourceHandle).not.toBe(edges[1].targetHandle);
+    expect(edges[1].sourceHandle).not.toBe(edges[0].targetHandle);
+  });
+
   it('uses distinct physical target ports before reusing one during Tidy/export routing', () => {
     const nodes = [
       node('a', 0, 0), node('b', 0, 120), node('c', 0, 240), node('d', 0, 360), node('target', 480, 220)

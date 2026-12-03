@@ -3,7 +3,15 @@
 **Visual customer journey architecture, channel planning, measurement design and observed-path analysis.**  
 Designed & developed by **Mikkel Famme**.
 
-> Current release: `2.0.0-rc.12.14`
+> Current release: `2.0.0-rc.12.15`
+
+### RC12.15 highlights
+- Editorial stage bands, readable node cards, compact tracking points and consistent visual tokens
+- Shared, obstacle-aware route planning for the editor, template editor, viewer and exports
+- Rounded right-angle routes, crossing bridges and separated labels where space permits
+- SVG, PNG and print use the same static diagram renderer and preserve saved ports
+- Existing workspace and portable file schemas are unchanged
+- See [RC12.15-NOTES.md](RC12.15-NOTES.md) for validation and limitations
 
 ### RC12.14 highlight
 - Every connection point on every component can both send and receive arrows

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Background, ConnectionMode, MarkerType, ReactFlow, type NodeMouseHandler } from '@xyflow/react';
+import { Background, ConnectionMode, MarkerType, ReactFlow, type NodeMouseHandler, type NodeChange } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, FileImage, Maximize, Minimize, Pencil, Printer, X } from 'lucide-react';
 import type { Journey, JourneyNode } from '../../types/domain';
@@ -11,30 +11,48 @@ import type { CanvasViewport } from '../../lib/stageGeometry';
 import { useI18n } from '../../i18n';
 import { downloadJourneyPng, downloadJourneySvg } from '../../lib/journeyImageExport';
 import { normalizeJourneyEdgeHandles } from '../../lib/flowHandles';
-import { edgeLaneMap } from '../../lib/graphGeometry';
+import { planDiagram } from '../../lib/diagramGeometry';
+import { DIAGRAM } from '../../lib/diagramDesign';
 
 const nodeTypes = { journey: JourneyNodeComponent };
 const edgeTypes = { journeyEdge: JourneyEdgeComponent };
 
 export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: { journey: Journey; initialSelectedId?: string; onClose: () => void; onEdit: () => void }) {
-  const { t, status } = useI18n();
+  const { t, status, language } = useI18n();
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? null);
+  const [measurements, setMeasurements] = useState<Record<string, {width:number;height:number}>>({});
   const [presenting, setPresenting] = useState(false);
   const [canvasViewport, setCanvasViewport] = useState<CanvasViewport>({ x: 0, y: 0, zoom: 1 });
   const selected = useMemo(() => journey.nodes.find(node => node.id === selectedId) ?? null, [journey.nodes, selectedId]);
   const presentationOrder = useMemo(() => [...journey.nodes].sort((a,b) => (journey.layoutOrientation ?? 'horizontal') === 'vertical' ? (a.position.y - b.position.y || a.position.x - b.position.x) : (a.position.x - b.position.x || a.position.y - b.position.y)), [journey.nodes, journey.layoutOrientation]);
   const presentationIndex = selectedId ? presentationOrder.findIndex(node => node.id === selectedId) : -1;
-  const nodes = useMemo(() => journey.nodes.map(node => ({
+  const measuredNodes = useMemo(() => journey.nodes.map(node => measurements[node.id] ? {...node, measured: measurements[node.id]} : node), [journey.nodes, measurements]);
+  const measuredJourney = useMemo(() => ({...journey, nodes: measuredNodes}), [journey, measuredNodes]);
+  function onMeasured(changes: NodeChange[]) {
+    const dimensions = changes.filter(change => change.type === 'dimensions');
+    if (!dimensions.length) return;
+    setMeasurements(previous => {
+      let changed = false;
+      const next = {...previous};
+      for (const change of dimensions) {
+        if (change.type !== 'dimensions' || !change.dimensions) continue;
+        const {width,height} = change.dimensions;
+        if (width > 0 && height > 0 && (next[change.id]?.width !== width || next[change.id]?.height !== height)) { next[change.id] = {width,height}; changed = true; }
+      }
+      return changed ? next : previous;
+    });
+  }
+  const nodes = useMemo(() => measuredNodes.map(node => ({
     ...node,
     draggable: false,
     selectable: false,
     focusable: false,
     selected: node.id === selectedId,
     data: { ...node.data, runtimeActions: undefined }
-  })), [journey.nodes, selectedId]);
+  })), [measuredNodes, selectedId]);
   const edges = useMemo(() => {
-    const normalized = normalizeJourneyEdgeHandles(journey.nodes, journey.edges);
-    const lanes = edgeLaneMap(normalized, journey.nodes);
+    const normalized = normalizeJourneyEdgeHandles(measuredNodes, journey.edges);
+    const routes = planDiagram(measuredNodes, journey.edges);
     return normalized.map(edge => {
       const attached = edge.data?.connectionStyle === 'attached';
       return {
@@ -42,14 +60,14 @@ export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: {
         type: 'journeyEdge',
         selectable: false,
         focusable: false,
-        animated: !attached,
-        data: { ...(edge.data ?? {}), routeLane: lanes.get(edge.id) ?? 0 },
+        animated: false,
+        data: { ...(edge.data ?? {}), runtimeRoute: routes.get(edge.id) },
         className: [edge.className, 'fjs-flow-edge', attached ? 'fjs-attached-edge' : ''].filter(Boolean).join(' '),
-        markerEnd: attached ? undefined : { type: MarkerType.ArrowClosed, width: 20, height: 20, color: '#687889' },
-        style: { ...(edge.style ?? {}), stroke: '#718194', strokeWidth: attached ? 2.6 : 1.9 }
+        markerEnd: attached ? undefined : { type: MarkerType.ArrowClosed, width: 10, height: 8, color: DIAGRAM.line },
+        style: { ...(edge.style ?? {}), stroke: DIAGRAM.line, strokeWidth: attached ? 2.5 : 1.9 }
       };
     });
-  }, [journey.nodes, journey.edges]);
+  }, [measuredNodes, journey.edges]);
   const onNodeClick: NodeMouseHandler<JourneyNode> = (_, node) => setSelectedId(node.id);
   const nodeUrl = selected?.data.url || (selected?.data.type === 'landingPage' ? selected.data.landingPage : undefined);
 
@@ -81,8 +99,8 @@ export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: {
           <button className="button primary" onClick={()=>void togglePresentation()}><Minimize size={15}/>{t('viewer.exitPresentation')}</button>
         </> : <>
           <button className="button" onClick={()=>void togglePresentation()}><Maximize size={15}/>{t('viewer.presentation')}</button>
-          <button className="button" onClick={()=>downloadJourneySvg(journey)}><FileImage size={15}/> SVG</button>
-          <button className="button" onClick={()=>void downloadJourneyPng(journey)}><FileImage size={15}/> PNG</button>
+          <button className="button" onClick={()=>downloadJourneySvg(measuredJourney, language)}><FileImage size={15}/> SVG</button>
+          <button className="button" onClick={()=>void downloadJourneyPng(measuredJourney, language)}><FileImage size={15}/> PNG</button>
           <button className="button" onClick={() => window.print()}><Printer size={15}/>{t('viewer.print')}</button>
           <button className="button primary" onClick={onEdit}><Pencil size={15}/>{t('viewer.edit')}</button>
         </>}
@@ -92,7 +110,7 @@ export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: {
     <div className={`viewer-layout ${selected ? 'details-open' : ''}` }>
       <div className="viewer-canvas canvas-wrap no-print">
         <StageBackdrop viewport={canvasViewport} orientation={journey.layoutOrientation ?? 'horizontal'}/>
-        <ReactFlow
+        <ReactFlow onNodesChange={onMeasured}
           nodes={nodes}
           edges={edges}
           onInit={instance => setCanvasViewport(instance.getViewport())}
@@ -143,6 +161,6 @@ export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: {
         </section>
       </aside>}
     </div>
-    <JourneyPrintSheet journey={journey}/>
+    <JourneyPrintSheet journey={measuredJourney}/>
   </div>;
 }

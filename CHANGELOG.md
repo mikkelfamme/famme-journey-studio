@@ -1,3 +1,10 @@
+## 2.0.0-rc.12.15 - 2026-12-03
+- Editorial design refresh based on Diagram Design principles and the existing Journey Studio identity.
+- Introduces shared diagram geometry and a unified localized SVG/PNG/Print renderer.
+- Preserves manual ports during export; Tidy considers incoming and outgoing occupancy together.
+- Uses solid routes at rest, rounded elbows, crossing bridges, and offset labels.
+- Keeps the RC12.14 bidirectional ports, component metadata and all file formats.
+
 ## 2.0.0-rc.12.14 - 2026-09-30
 - Makes all ten connection points on every component bidirectional for both sending and receiving arrows.
 - Preserves manual port selection even when a historically target-prefixed port is used as a source, or vice versa.

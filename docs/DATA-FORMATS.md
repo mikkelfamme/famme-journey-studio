@@ -133,7 +133,7 @@ Journey edges may store XYFlow `sourceHandle` and `targetHandle` ids. The physic
 
 The `target-` / `source-` prefixes are historical IDs only. From RC12.14, **every one of the ten physical ports can both send and receive arrows**. This means, for example, that a top port may be used as an outgoing connection and a bottom port may be used as an incoming connection.
 
-A physical port can be referenced by multiple edges. Split and merge flows therefore continue to work without additional junction nodes. Tidy and static export may redistribute edges across any of the ten ports to reduce congestion.
+A physical port can be referenced by multiple edges. Split and merge flows therefore continue to work without additional junction nodes. Tidy may redistribute edges across any of the ten ports to reduce congestion. From RC12.15, static exports preserve the saved ports and positions; only missing or legacy handles are normalized. The shared renderer computes route geometry at runtime.
 
 Portable files from older releases may omit handle ids or contain legacy generic side handles. Journey Studio normalizes those values automatically on load/import; the portable schemas themselves are unchanged.
 
@@ -168,3 +168,8 @@ Existing node and edge IDs, workspace schemas and portable journey/template sche
 
 Journeys and templates may contain the optional field `layoutOrientation` with the value `horizontal` or `vertical`.
 Older workspaces and portable files without the field continue to load as `horizontal`. The field changes only the visual stage layout; node IDs, edge IDs, tracking, creatives, annotations and mapping semantics are unchanged.
+
+
+## Shared diagram rendering (RC12.15)
+
+`runtimeRoute` is derived in memory by the diagram renderer and is not part of the portable format. It is not required in `.fjs`, `.jsjourney` or `.jstemplate` files. Store the existing `sourceHandle` and `targetHandle` identifiers, node positions and orientation. Tidy is the explicit action that may reassign endpoints. Exporting does not modify the source journey.

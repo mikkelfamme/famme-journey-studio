@@ -42,7 +42,9 @@ import { StageBackdrop } from './StageBackdrop';
 import { isStageMismatch, STAGE_NODE_X, STAGE_NODE_Y, type CanvasViewport } from '../../lib/stageGeometry';
 import { downloadJourneyPng, downloadJourneySvg } from '../../lib/journeyImageExport';
 import { normalizeJourneyEdgeHandles } from '../../lib/flowHandles';
-import { areNodesAdjacent, edgeLaneMap } from '../../lib/graphGeometry';
+import { areNodesAdjacent } from '../../lib/graphGeometry';
+import { planDiagram } from '../../lib/diagramGeometry';
+import { DIAGRAM } from '../../lib/diagramDesign';
 
 const nodeTypes = { journey: JourneyNodeComponent };
 const edgeTypes = { journeyEdge: JourneyEdgeComponent };
@@ -50,7 +52,7 @@ type InspectorMode = 'properties' | 'plan' | 'health' | 'versions' | 'actual';
 
 export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Journey; initialNodeId?: string; onClose: () => void }) {
   const { workspace, updateJourney, updateWorkspace } = useWorkspace();
-  const { t, status, stage } = useI18n();
+  const { t, status, stage, language } = useI18n();
   const initialDraft = structuredClone(journey);
   initialDraft.edges = normalizeJourneyEdgeHandles(initialDraft.nodes, initialDraft.edges);
   const draftHistory = useHistoryState<Journey>(initialDraft);
@@ -97,7 +99,10 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
     const connectionStyle = source && target && areNodesAdjacent(source, target) ? 'attached' : 'arrow';
     return { ...d, edges: addEdge({ ...connection, id: makeId('edge'), type: 'journeyEdge', data: { label: '', condition: '', signal: '', timing: '', comment: '', connectionStyle } }, d.edges) };
   }), []);
-  const onReconnect = useCallback((oldEdge: Edge, connection: Connection) => setDraft(d => ({ ...d, edges: reconnectEdge(oldEdge, connection, d.edges) })), []);
+  const onReconnect = useCallback((oldEdge: Edge, connection: Connection) => setDraft(d => {
+    const stored = d.edges.find(edge => edge.id === oldEdge.id);
+    return stored ? { ...d, edges: reconnectEdge(stored, connection, d.edges) } : d;
+  }), []);
   const onSelectionChange = useCallback((selection: OnSelectionChangeParams) => {
     setSelectedIds(selection.nodes.map(node => node.id));
     setSelectedEdgeId(selection.nodes.length === 0 && selection.edges.length === 1 ? selection.edges[0].id : null);
@@ -336,7 +341,7 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
   const actualPaths = workspace ? pathsForJourney(workspace, draft.id, actualSnapshot) : [];
   const activePath = useMemo(() => selected ? traceConnectedPath(draft.nodes, draft.edges, selected.id) : null, [selected?.id, draft.nodes, draft.edges]);
   const stageMismatchCount = useMemo(() => draft.nodes.filter(node => isStageMismatch(node.data.stage, node.position, draft.layoutOrientation ?? 'horizontal')).length, [draft.nodes, draft.layoutOrientation]);
-  const edgeLanes = useMemo(() => edgeLaneMap(draft.edges, draft.nodes), [draft.edges, draft.nodes]);
+  const diagramRoutes = useMemo(() => planDiagram(draft.nodes, draft.edges), [draft.edges, draft.nodes]);
 
   const flowNodes = useMemo(() => draft.nodes.map(node => {
     const data: JourneyNodeData = {
@@ -373,18 +378,18 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
     return {
       ...edge,
       type: 'journeyEdge',
-      data: { ...(edge.data ?? {}), routeLane: edgeLanes.get(edge.id) ?? 0 },
-      animated: !attached,
+      data: { ...(edge.data ?? {}), runtimeRoute: diagramRoutes.get(edge.id) },
+      animated: false,
       label,
       className: [edge.className, 'fjs-flow-edge', attached ? 'fjs-attached-edge' : '', pathClass].filter(Boolean).join(' '),
-      markerEnd: attached ? undefined : { type: MarkerType.ArrowClosed, width: 20, height: 20, color: '#687889' },
-      style: { ...(edge.style ?? {}), stroke: '#718194', strokeWidth: attached ? 2.6 : 1.9 },
+      markerEnd: attached ? undefined : { type: MarkerType.ArrowClosed, width: 10, height: 8, color: DIAGRAM.line },
+      style: { ...(edge.style ?? {}), stroke: DIAGRAM.line, strokeWidth: attached ? 2.5 : 1.9 },
       labelStyle: { fill: '#435160', fontSize: 10, fontWeight: 750 },
       labelBgStyle: { fill: '#ffffff', fillOpacity: 0.96, stroke: '#d6dde5', strokeWidth: 1 },
       labelBgPadding: [6, 4] as [number, number],
       labelBgBorderRadius: 8
     };
-  }), [draft.edges, activePath, edgeLanes]);
+  }), [draft.edges, activePath, diagramRoutes]);
 
   function selectHealthNode(nodeId: string) {
     setSelectedIds([nodeId]);
@@ -429,7 +434,7 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
               <button className={showPerformance ? 'selected' : ''} onClick={() => { const next=!showPerformance; setShowPerformance(next); updateWorkspace(ws=>({...ws,settings:{...ws.settings,showPerformanceOverlay:next}})); setReviewMenuOpen(false); }}><BarChart3 size={15}/><span><strong>{t('editor.performance')}</strong><small>{showPerformance ? 'Hide metrics overlay' : 'Show metrics on nodes'}</small></span></button>
             </div>}
           </div>
-          <button className="icon-button" title="Export SVG" onClick={()=>downloadJourneySvg(draft)}><FileImage size={15}/></button><button className="icon-button" title="Export PNG" onClick={()=>void downloadJourneyPng(draft)}><FileImage size={15}/></button><button className="button" onClick={() => window.print()}><Printer size={15}/>{t('editor.print')}</button>
+          <button className="icon-button" title="Export SVG" onClick={()=>downloadJourneySvg(draft, language)}><FileImage size={15}/></button><button className="icon-button" title="Export PNG" onClick={()=>void downloadJourneyPng(draft, language)}><FileImage size={15}/></button><button className="button" onClick={() => window.print()}><Printer size={15}/>{t('editor.print')}</button>
           <button className="button template-button" onClick={saveAsTemplate}><Shapes size={15} /> {t('editor.template')}</button>
           <button className="button primary" onClick={save}><Save size={15} /> {t('editor.save')}</button>
           <button className="icon-button panel-toggle" onClick={() => setInspectorOpen(value => !value)} title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}>{inspectorOpen ? <PanelRightClose size={16}/> : <PanelRightOpen size={16}/>}</button>

@@ -1,11 +1,22 @@
 export const APP_NAME = 'Journey Studio by Famme';
 export const APP_SHORT_NAME = 'Journey Studio';
-export const APP_VERSION = '2.0.0-rc.12.14';
+export const APP_VERSION = '2.0.0-rc.12.15';
 export const APP_AUTHOR = 'Mikkel Famme';
 export const APP_BRAND = 'BY FAMME';
-export const APP_RELEASE_DATE = '2026-09-30';
+export const APP_RELEASE_DATE = '2026-12-03';
 
 export const APP_RELEASE_NOTES = [
+  {
+    version: '2.0.0-rc.12.15',
+    title: 'Editorial diagram design and shared routing',
+    items: [
+      'Refines the Journey Studio visual identity with numbered stage bands, clearer typography, compact tracking cards and restrained borders.',
+      'Uses a common obstacle-aware orthogonal route planner in the journey editor, template editor, viewer and image/print exports.',
+      'Adds rounded elbows, crossing bridges where space permits, spaced labels and more consistent arrow entry directions.',
+      'Preserves manually selected ports when exporting; Tidy spreads incoming and outgoing endpoints across distinct physical ports where possible.',
+      'SVG, PNG and Print/PDF share one localized static diagram renderer; no new dependencies or portable file schema changes.'
+    ]
+  },
   {
     version: '2.0.0-rc.12.14',
     title: 'Bidirectional connection ports',

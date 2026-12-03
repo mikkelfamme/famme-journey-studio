@@ -1,4 +1,5 @@
 import type { JourneyEdge, JourneyNode } from '../types/domain';
+import { wrapDiagramText } from './diagramDesign';
 
 export type FlowSide = 'left' | 'right' | 'top' | 'bottom';
 
@@ -11,9 +12,14 @@ const ROUTE_LANE_GAP = 18;
 const ROUTE_MIN_PARALLEL_GAP = 10;
 
 export function nodeSize(node: JourneyNode) {
-  const fallback = node.data.type === 'trackingPoint'
+  const d = node.data;
+  const titleRows = wrapDiagramText(d.label || '', 24, 100).length;
+  const descRows = wrapDiagramText(d.description || '', 39, 200).length;
+  const signalCount = Number(d.tracking.length>0)+Number(d.creatives.length>0)+Number(d.annotations.some(a=>a.kind==='todo'&&!a.done))+Number(Boolean(d.componentId));
+  const estimatedHeight = 75 + Math.max(0,titleRows-1)*18 + (descRows ? 10+descRows*15 : 0) + (signalCount ? 33 : 0);
+  const fallback = d.type === 'trackingPoint'
     ? { width: TRACKING_POINT_W, height: TRACKING_POINT_H }
-    : { width: STANDARD_NODE_W, height: STANDARD_NODE_H };
+    : { width: STANDARD_NODE_W, height: Math.max(STANDARD_NODE_H, estimatedHeight) };
   const measured = node.measured;
   return {
     width: measured?.width && measured.width > 0 ? measured.width : fallback.width,

@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react';
 import { Handle, NodeToolbar, Position, type NodeProps } from '@xyflow/react';
 import { AlertTriangle, BarChart3, BellRing, Bot, CheckCircle2, CircleDot, Copy, FileText, Flag, GitBranch, Goal, Mail, Megaphone, MousePointerClick, Search, ShieldCheck, ShoppingCart, MapPin, Sparkles, StickyNote, Tag, Trash2, UserRound, Workflow } from 'lucide-react';
 import type { JourneyNode } from '../../types/domain';
 import { useI18n } from '../../i18n';
+import { NODE_FILL, nodeAccent, STAGE_DESIGN } from '../../lib/diagramDesign';
 
 const icons = {
   trigger: BellRing,
@@ -44,7 +46,7 @@ const handles = [
 ] as const;
 
 export function JourneyNodeComponent({ data, selected }: NodeProps<JourneyNode>) {
-  const { nodeType, stage } = useI18n();
+  const { nodeType, stage, language } = useI18n();
   const openTodos = data.annotations.filter(a => a.kind === 'todo' && !a.done).length;
   const Icon = icons[data.type as keyof typeof icons] ?? CircleDot;
   const hasSignals = data.tracking.length > 0 || data.creatives.length > 0 || openTodos > 0 || Boolean(data.componentId);
@@ -52,20 +54,19 @@ export function JourneyNodeComponent({ data, selected }: NodeProps<JourneyNode>)
   const compactTracking = data.type === 'trackingPoint';
 
   return (
-    <div className={`journey-node ${compactTracking ? 'journey-node-compact-tracking' : ''} node-${data.type} stage-${data.stage} node-tone-${backgroundTone} ${selected ? 'selected' : ''} ${data.componentId ? 'library-linked' : ''}`}>
+    <div style={{'--node-accent':nodeAccent(data.type),'--node-fill':NODE_FILL[backgroundTone]??NODE_FILL.white,'--node-stage-ink':STAGE_DESIGN[data.stage]?.ink} as CSSProperties} className={`journey-node ${compactTracking ? 'journey-node-compact-tracking' : ''} node-${data.type} stage-${data.stage} node-tone-${backgroundTone} ${selected ? 'selected' : ''} ${data.componentId ? 'library-linked' : ''}`}>
       <NodeToolbar isVisible={selected} position={Position.Top} offset={10} className="node-quick-toolbar">
         <button type="button" title="Duplicate node" onClick={event => { event.stopPropagation(); data.runtimeActions?.duplicate?.(); }}><Copy size={13}/><span>Duplicate</span></button>
         <button type="button" className="danger" title="Delete node" onClick={event => { event.stopPropagation(); data.runtimeActions?.delete?.(); }}><Trash2 size={13}/><span>Delete</span></button>
       </NodeToolbar>
-      {handles.map(([id, type, position, style]) => <Handle key={id} id={id} type={type} position={position} className="journey-handle bidirectional" style={style} title="Send or receive connection"/>) }
-      {compactTracking ? <div className="compact-tracking-content"><BarChart3 size={13}/><span>{data.label}</span></div> : <>
+      {handles.map(([id, type, position, style]) => <Handle key={id} id={id} type={type} position={position} className="journey-handle bidirectional" style={style} title={language==='da'?'Træk en forbindelse til eller fra dette punkt':'Send or receive connection'}/>) }
+      {compactTracking ? <div className="compact-tracking-content"><BarChart3 size={13}/><span title={data.label}>{data.label}</span></div> : <>
         <div className="node-head">
           <div className="node-icon"><Icon size={16}/></div>
           <div className="node-head-copy">
-            <div className="node-kicker">{nodeType(data.type)}</div>
+            <div className="node-meta"><div className="node-kicker">{nodeType(data.type)}</div><span className={`node-stage stage-pill-${data.stage}`}>{stage(data.stage)}</span></div>
             <div className="node-title">{data.label}</div>
           </div>
-          <span className={`node-stage stage-pill-${data.stage}`}>{stage(data.stage)}</span>
         </div>
         {data.description && <div className="node-desc">{data.description}</div>}
       </>}
