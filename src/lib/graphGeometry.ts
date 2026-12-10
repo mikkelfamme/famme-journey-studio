@@ -1,5 +1,6 @@
 import type { JourneyEdge, JourneyNode } from '../types/domain';
 import { wrapDiagramText } from './diagramDesign';
+import { needsMeasurement } from './nodeTypes';
 
 export type FlowSide = 'left' | 'right' | 'top' | 'bottom';
 
@@ -15,7 +16,7 @@ export function nodeSize(node: JourneyNode) {
   const d = node.data;
   const titleRows = wrapDiagramText(d.label || '', 24, 100).length;
   const descRows = wrapDiagramText(d.description || '', 39, 200).length;
-  const signalCount = Number(d.tracking.length>0)+Number(d.creatives.length>0)+Number(d.annotations.some(a=>a.kind==='todo'&&!a.done))+Number(Boolean(d.componentId));
+  const signalCount = Number(d.tracking.length>0)+Number(d.creatives.length>0)+Number(d.annotations.some(a=>a.kind==='todo'&&!a.done))+Number(Boolean(d.componentId))+Number(typeof d.emotion==='number')+Number(Boolean(d.owner))+Number(needsMeasurement(d)&&!(d.tracking.length>0||(d.type==='touchpoint'&&Boolean(d.utm?.source||d.utm?.medium))));
   const estimatedHeight = 75 + Math.max(0,titleRows-1)*18 + (descRows ? 10+descRows*15 : 0) + (signalCount ? 33 : 0);
   const fallback = d.type === 'trackingPoint'
     ? { width: TRACKING_POINT_W, height: TRACKING_POINT_H }

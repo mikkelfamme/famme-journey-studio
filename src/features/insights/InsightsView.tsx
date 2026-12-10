@@ -4,7 +4,9 @@ import type { MappingQuality, MetricDefinition } from '../../types/domain';
 import { useWorkspace } from '../../store/WorkspaceContext';
 import { useI18n } from '../../i18n';
 import { activeActualSnapshot, compareObservedPath, pathsForJourney } from '../../lib/actual';
-import { detectOpportunities } from '../../lib/opportunities';
+import { detectOpportunities, type Opportunity } from '../../lib/opportunities';
+import { createBacklogItem } from '../../lib/experience';
+import { useHealthText } from '../journeys/HealthPanel';
 import { downloadActualPathMap, downloadPerformanceMap } from '../../lib/files';
 import {
   activePerformanceSnapshot,
@@ -145,6 +147,7 @@ const actualPathAiPromptEn = [
 export function InsightsView({ onImport }: { onImport?: () => void }) {
   const { workspace, updateWorkspace } = useWorkspace();
   const { t } = useI18n();
+  const healthText = useHealthText();
   const [tab, setTab] = useState<InsightsTab>('overview');
   const [copiedPrompt, setCopiedPrompt] = useState<'performance' | 'actual' | null>(null);
   if (!workspace) return null;
@@ -154,6 +157,11 @@ export function InsightsView({ onImport }: { onImport?: () => void }) {
   const compare = comparePerformanceSnapshot(workspace);
   const actual = activeActualSnapshot(workspace);
   const opportunities = detectOpportunities(workspace);
+  const backlogIds = new Set(workspace.backlog.map(item => item.sourceId));
+  function addOpportunity(item: Opportunity) {
+    const copy = healthText(item);
+    updateWorkspace(current => current.backlog.some(entry => entry.sourceId === `opportunity:${item.id}`) ? current : ({ ...current, backlog: [...current.backlog, createBacklogItem({ title: copy.title, detail: copy.detail, journeyId: item.journeyId, nodeId: item.nodeId, source: 'insight', sourceId: `opportunity:${item.id}`, impact: item.severity === 'high' ? 5 : item.severity === 'medium' ? 3 : 2 })] }));
+  }
   const age = snapshotAgeHours(active);
   const freshness = freshnessLabel(age, workspace.settings.freshnessThresholdHours);
   const mappedRecords = active?.nodeMetrics.filter(record => mappingQuality(workspace, record) !== 'unmapped') ?? [];
@@ -252,7 +260,7 @@ export function InsightsView({ onImport }: { onImport?: () => void }) {
           <div className="settings-card"><h3>{isDa ? 'Dækning pr. kunderejse' : 'Journey coverage'}</h3><p>{isDa ? 'Viser hvor mange komponenter i hver kunderejse der har en Direct eller Proxy mapping i det aktive snapshot.' : 'Shows how many components in each journey have a Direct or Proxy mapping in the active snapshot.'}</p><div className="coverage-list">{workspace.journeys.map(journey => { const c = coverageForJourney(workspace, journey.id, active); return <div className="coverage-row" key={journey.id}><div><strong>{journey.name}</strong><span>{c.direct} direct · {c.proxy} proxy · {c.mapped}/{c.total} {isDa ? 'noder' : 'nodes'}</span></div><div className="coverage-meter"><i style={{width:`${c.pct}%`}}/><b>{c.pct}%</b></div></div>; })}</div></div>
           <div className="settings-card"><h3>{isDa ? 'Datakilder' : 'Data sources'}</h3><p>{isDa ? 'De kilder, som det aktive snapshot erklærer, at målingerne kommer fra.' : 'The sources declared by the active snapshot as origins for its measurements.'}</p><div className="source-list">{active.sources.length ? active.sources.map((source, index) => <div className="source-row" key={`${source.name}-${index}`}><Database size={15}/><div><strong>{source.name}</strong><span>{source.note || (isDa ? 'Ingen kildenote.' : 'No source note.')}</span></div></div>) : <div className="empty-mini">{isDa ? 'Ingen kilder deklareret i dette snapshot.' : 'No sources declared in this snapshot.'}</div>}</div><div className="data-age"><span>{isDa ? 'Snapshot genereret' : 'Snapshot generated'}</span><strong>{new Date(active.generatedAt).toLocaleString()}</strong></div></div>
         </div>
-        <div className="settings-card opportunity-panel"><div className="card-heading-row"><div><h3>{isDa ? 'Muligheder & gaps' : 'Opportunities & gaps'}</h3><p>{isDa ? 'Regelbaserede fund fra journey-arkitektur, mapping og KPI-bevægelser.' : 'Rule-based findings from journey architecture, mapping and KPI movement.'}</p></div><span className="chip">{opportunities.length} {isDa ? 'fund' : 'findings'}</span></div>{opportunities.length === 0 ? <div className="empty-mini">{isDa ? 'Ingen aktuelle fund.' : 'No current findings.'}</div> : <div className="opportunity-list">{opportunities.slice(0,30).map(item => { const journey = workspace.journeys.find(j => j.id === item.journeyId); return <div className={`opportunity-row severity-${item.severity}`} key={item.id}><TriangleAlert size={15}/><div><strong>{item.title}</strong><span>{journey?.name ?? 'Journey'} · {item.detail}</span></div><em>{item.category}</em></div>; })}</div>}</div>
+        <div className="settings-card opportunity-panel"><div className="card-heading-row"><div><h3>{isDa ? 'Muligheder & gaps' : 'Opportunities & gaps'}</h3><p>{isDa ? 'Regelbaserede fund fra journey-arkitektur, mapping og KPI-bevægelser.' : 'Rule-based findings from journey architecture, mapping and KPI movement.'}</p></div><span className="chip">{opportunities.length} {isDa ? 'fund' : 'findings'}</span></div>{opportunities.length === 0 ? <div className="empty-mini">{isDa ? 'Ingen aktuelle fund.' : 'No current findings.'}</div> : <div className="opportunity-list">{opportunities.slice(0,30).map(item => { const journey = workspace.journeys.find(j => j.id === item.journeyId); return <div className={`opportunity-row severity-${item.severity}`} key={item.id}><TriangleAlert size={15}/><div><strong>{healthText(item).title}</strong><span>{journey?.name ?? 'Journey'} · {healthText(item).detail}</span></div><em>{t(`opportunity.category.${item.category}`)}</em><button className="button compact" disabled={backlogIds.has(`opportunity:${item.id}`)} onClick={() => addOpportunity(item)}>{backlogIds.has(`opportunity:${item.id}`) ? t('backlog.added') : t('backlog.add')}</button></div>; })}</div>}</div>
       </>}
     </>}
 

@@ -4,7 +4,7 @@ import { activePerformanceSnapshot, coverageForJourney } from './performance';
 
 export function generateJourneyPlan(journey: Journey, allJourneys: Journey[] = [], workspace?: Workspace): string {
   const ordered = [...journey.nodes].sort((a, b) => a.position.x - b.position.x || a.position.y - b.position.y);
-  const channels = [...new Set(ordered.filter(n => ['meta', 'googleAds', 'chatgpt'].includes(n.data.type)).map(n => n.data.type === 'meta' ? 'Meta' : n.data.type === 'chatgpt' ? 'ChatGPT' : 'Google Ads'))];
+  const channels = [...new Set(ordered.filter(n => n.data.type === 'touchpoint').map(n => n.data.platform || n.data.label))];
   const tracked = ordered.filter(n => n.data.tracking.length > 0).length;
   const creativeCount = ordered.reduce((sum, n) => sum + n.data.creatives.length, 0);
   const todoCount = ordered.reduce((sum, n) => sum + n.data.annotations.filter(a => a.kind === 'todo' && !a.done).length, 0);
@@ -27,7 +27,7 @@ export function generateJourneyPlan(journey: Journey, allJourneys: Journey[] = [
     journey.planInputs.objective ? `## Objective\n${journey.planInputs.objective}` : '',
     `## Journey\n${flow || 'No nodes added yet.'}`,
     `## Audience and scope\n${journey.audience || 'Audience not defined yet.'} Scope: ${journey.scope}.`,
-    `## Channels\n${channels.length ? channels.join(', ') : 'No paid channel nodes selected yet.'}`,
+    `## Channels\n${channels.length ? channels.join(', ') : 'No channel touchpoints added yet.'}`,
     `## Conversion\nPrimary conversion: ${journey.primaryConversion || 'Not defined'}.`,
     `## Measurement\n${tracked} of ${journey.nodes.length} nodes currently contain tracking definitions. ${creativeCount} creative asset definition(s) are attached.`,
     coverage && performance ? `## Performance coverage\n${coverage.mapped} of ${coverage.total} nodes are mapped in ${performance.period}: ${coverage.direct} direct and ${coverage.proxy} proxy.` : '',

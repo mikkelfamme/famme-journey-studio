@@ -173,3 +173,21 @@ Older workspaces and portable files without the field continue to load as `horiz
 ## Shared diagram rendering (RC12.15)
 
 `runtimeRoute` is derived in memory by the diagram renderer and is not part of the portable format. It is not required in `.fjs`, `.jsjourney` or `.jstemplate` files. Store the existing `sourceHandle` and `targetHandle` identifiers, node positions and orientation. Tidy is the explicit action that may reassign endpoints. Exporting does not modify the source journey.
+
+
+## Card set, measurement layer and planning data (RC13.1)
+
+Schema names and versions are unchanged. Workspaces carry `modelRevision: 2`; anything without it is migrated on load or import.
+
+Node types: `trigger`, `audienceSegment`, `customerStep`, `decision`, `touchpoint`, `landingPage`, `shopCheckout`, `physicalVisit`, `cta`, `trackingPoint`, `conversion`, `exclusion`, `crm`, `note`.
+Legacy types are converted: `meta`/`googleAds`/`chatgpt` → `touchpoint` with `platform`; `lead`/`booking` → `conversion` with `conversionKind`; `need` → `trigger` with `triggerKind: "need"`; `tracking` → `trackingPoint`; unknown → `note`.
+
+Optional node fields: `triggerKind`, `platform`, `mediaType` (`paid|owned|earned|shared`), `contentKind`, `conversionKind`, `conversionValue`, `conversionPrimary`, `owner`, `kpi`, `kpiTarget`, `emotion` (-2…2), `painPoints`, `contentAsset`, `utm` (`source`, `medium`, `campaign`, `content`, `term`), `measurementNotNeeded`.
+
+Optional tracking fields: `params` (`[{ key, value }]`), `keyEvent`, `gtmTrigger`, `capi`, `dedupKey`, `conversionAction`, `conversionRole` (`primary|secondary`), `enhancedConversions`, `consent` (subset of `analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization`). Rows with platform `CAPI` are merged into the matching `Meta Pixel` row with `capi: true`.
+
+Edges: optional `expectedRatePct` (0–100). Journeys: optional `personaIds` and `simulation` (`entryVolume`, `periodLabel`, `averageValue`, `currency`).
+
+Workspace: `personas`, `backlog` (ICE fields `impact`, `confidence`, `ease` 1–5, `status`, `source`, `sourceId`) and `measurement` (`ga4MeasurementId`, `gtmContainerId`, `metaPixelId`, `googleAdsId`, `consentPlatform`, `consentMode`, `domains[{ id, host, role }]`, `crossDomainConfigured`, `referralExclusions`, `notes`). `runtimeSimulatedVolume` is runtime-only and never stored.
+
+Measurement plan export (`measurement-plan-*.csv` / `.md`) is a one-way hand-over file and is not imported back.

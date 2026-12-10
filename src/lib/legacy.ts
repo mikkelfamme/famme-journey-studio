@@ -132,7 +132,9 @@ function normalizeStage(value: unknown): FunnelStage {
 
 function normalizeType(value: unknown): JourneyNodeType {
   const key = String(value ?? '').toLowerCase();
-  const map: Record<string, JourneyNodeType> = {
+  // Older type ids (need, meta, googleAds, lead, ...) are returned as-is here and
+  // converted to the RC13.1 card set by normalizeWorkspace().
+  const map: Record<string, string> = {
     'customer-step': 'customerStep',
     customerstep: 'customerStep',
     trigger: 'trigger',
@@ -166,7 +168,7 @@ function normalizeType(value: unknown): JourneyNodeType {
     crm: 'crm',
     note: 'note'
   };
-  return map[key] ?? 'note';
+  return (map[key] ?? 'note') as JourneyNodeType;
 }
 
 function normalizeTrackingStatus(value: unknown): TrackingDefinition['status'] {
@@ -265,7 +267,7 @@ function convertEdge(edge: LegacyEdge): JourneyEdge | null {
 
 function conversionCandidate(journey: Journey): string | undefined {
   return journey.nodes.find(node => node.data.type === 'conversion')?.id
-    ?? journey.nodes.find(node => node.data.type === 'booking')?.id
+    ?? journey.nodes.find(node => (node.data.type as string) === 'booking' || (node.data.type as string) === 'lead')?.id
     ?? journey.nodes[journey.nodes.length - 1]?.id;
 }
 

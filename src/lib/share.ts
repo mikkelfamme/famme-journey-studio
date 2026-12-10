@@ -1,5 +1,6 @@
 import type { CreativeDefinition, JourneyNode, Workspace } from '../types/domain';
-import { normalizeWorkspace } from './migrate';
+import { defaultMeasurementSettings, normalizeWorkspace } from './migrate';
+import { isPaidTouchpoint } from './nodeTypes';
 
 export interface PortfolioOptions {
   removePerformance: boolean;
@@ -45,19 +46,23 @@ function sanitizeNode(node: JourneyNode, options: PortfolioOptions): JourneyNode
   const data = structuredClone(node.data);
   if (options.removeTrackingDetails) {
     data.tracking = data.tracking.map((tracking, index) => ({
-      ...tracking,
       id: tracking.id,
       platform: tracking.platform,
+      status: tracking.status,
       event: `Measurement signal ${index + 1}`,
-      note: ''
+      note: '',
+      consent: tracking.consent
     }));
+    data.utm = undefined;
   }
-  if (options.generalizePaidMedia && (['meta', 'googleAds', 'chatgpt'] as string[]).includes(data.type)) {
-    data.label = data.type === 'meta' ? 'Paid social' : data.type === 'chatgpt' ? 'AI assistant' : 'Paid search';
+  if (options.generalizePaidMedia && isPaidTouchpoint(data)) {
+    data.label = /google|microsoft|bing/i.test(data.platform ?? '') ? 'Paid search' : /meta|tiktok|linkedin|pinterest|snap/i.test(data.platform ?? '') ? 'Paid social' : 'Paid media';
+    data.platform = 'Other';
     data.description = data.description ? 'Paid media activation step.' : '';
     data.creatives = data.creatives.map(genericCreative);
+    data.utm = undefined;
   }
-  if (options.removeInternalNotes) data.annotations = [];
+  if (options.removeInternalNotes) { data.annotations = []; data.owner = undefined; }
   return { ...node, data };
 }
 
@@ -86,6 +91,8 @@ export function createPortfolioWorkspace(workspace: Workspace, options: Portfoli
     copy.settings.comparePerformanceSnapshotId = undefined;
     copy.settings.activeActualPathSnapshotId = undefined;
   }
+  if (options.removeTrackingDetails) copy.measurement = defaultMeasurementSettings();
+  if (options.removeInternalNotes) { copy.backlog = []; copy.journeys = copy.journeys.map(journey => ({ ...journey, simulation: undefined })); }
   copy.settings.demoWorkspace = false;
   copy.settings.onboardingComplete = true;
   return normalizeWorkspace(copy);

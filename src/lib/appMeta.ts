@@ -1,11 +1,24 @@
 export const APP_NAME = 'Journey Studio by Famme';
 export const APP_SHORT_NAME = 'Journey Studio';
-export const APP_VERSION = '2.0.0-rc.13';
+export const APP_VERSION = '2.0.0-rc.13.1';
 export const APP_AUTHOR = 'Mikkel Famme';
 export const APP_BRAND = 'BY FAMME';
 export const APP_RELEASE_DATE = '2026-12-10';
 
 export const APP_RELEASE_NOTES = [
+  {
+    version: '2.0.0-rc.13.1',
+    title: 'Measurement plan, journey map and a clearer card set',
+    items: [
+      'A clearer card set: one Channel touchpoint card with a platform (Google Ads, Meta, newsletter, organic search, ChatGPT and more) replaces separate channel cards, and Lead and Booking are kinds of Conversion. Saved journeys are converted automatically, with a backup taken first.',
+      'Measurement layer per step: GA4 events with parameters and key events, GTM trigger, Meta Pixel with Conversions API and deduplication key, Google Ads conversion with enhanced conversions, UTM template and consent mode v2 signals, plus a copyable dataLayer example.',
+      'New Measurement plan page: platform IDs, domains, cross-domain, payment gateways as unwanted referrals, consent mode, coverage figures and every event across journeys. Export as CSV or Markdown for the person who implements GTM.',
+      'Journey health now checks measurement gaps: steps without events, conversions without events (including lead and booking), events without consent signals, invalid GA4 names, CAPI without deduplication and domain changes without cross-domain setup. Several findings can be fixed with one click.',
+      'Journey map view with swimlanes (need, emotion, channel, message, measurement, owner) and an emotion curve, a funnel simulation based on expected rates on the connections, personas linked to journeys, and an opportunity backlog with ICE scoring.',
+      'A Get started checklist, starter templates on an empty workspace, seven built-in templates with a planned measurement layer, and a full Danish translation of all new screens.',
+      'Privacy: images stored as links are only loaded after a click and without a referrer; print never fetches external images.'
+    ]
+  },
   {
     version: '2.0.0-rc.13',
     title: 'Funnel spectrum design and a leaner workspace',

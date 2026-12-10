@@ -17,9 +17,9 @@ export const NODE_FILL: Record<NodeBackgroundTone, string> = {
   white: '#ffffff', green: '#edf8f2', yellow: '#fff8dc', red: '#fff0ef', blue: '#eef4ff', gray: '#f1f3f5'
 };
 export function nodeAccent(type: JourneyNodeType): string {
-  if (['conversion','lead','booking'].includes(type)) return '#13724f';
-  if (['meta','googleAds','chatgpt'].includes(type)) return '#5a3fe0';
-  if (['landingPage','shopCheckout','physicalVisit','cta','tracking','trackingPoint'].includes(type)) return '#1d6f9f';
+  if (type === 'conversion') return '#13724f';
+  if (type === 'touchpoint') return '#5a3fe0';
+  if (['landingPage','shopCheckout','physicalVisit','cta','trackingPoint'].includes(type)) return '#1d6f9f';
   if (['exclusion','crm','note'].includes(type)) return '#9a6206';
   return '#5e6a82';
 }

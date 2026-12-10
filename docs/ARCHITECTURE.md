@@ -126,3 +126,15 @@ Portfolio export is a pure-copy transformation. It can remove intelligence snaps
 ### Guided onboarding
 
 First-run tour state is stored in `WorkspaceSettings`. New, demo and migrated legacy workspaces can opt into the guide, while existing 2.0 workspaces normalize safely without forcing it.
+
+## Measurement and planning layer (RC13.1)
+
+- `src/lib/nodeTypes.ts` – the card set, platforms, presets and which types need measurement.
+- `src/lib/migrate.ts` – normalisation and the idempotent card-set migration (`CURRENT_MODEL_REVISION`).
+- `src/lib/health.ts` – journey and workspace checks with stable `code` values that the UI translates (`health.<code>.title/detail`).
+- `src/lib/measurement.ts` – UTM, dataLayer, coverage and the CSV/Markdown measurement plan.
+- `src/lib/simulation.ts` – funnel simulation over the journey graph (topological order, loops ignored).
+- `src/lib/experience.ts` – customer step order, emotion curve and backlog helpers.
+- Views: `features/measurement`, `features/personas`, `features/backlog`, `features/journeys/JourneyMap.tsx`, `ExperiencePanels.tsx`.
+
+All of it is computed in the browser from the workspace. No module makes network requests; external images are only fetched after a click (`components/ExternalImage.tsx`).

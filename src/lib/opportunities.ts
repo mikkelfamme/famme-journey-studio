@@ -1,5 +1,6 @@
 import type { Journey, Workspace } from '../types/domain';
 import { validateJourney } from './health';
+import { isPaidTouchpoint } from './nodeTypes';
 import { activePerformanceSnapshot, comparePerformanceSnapshot, mappingQuality, metricDefinition, metricDelta, recordsForNode, snapshotAgeHours } from './performance';
 
 export type OpportunitySeverity = 'high' | 'medium' | 'low';
@@ -11,28 +12,33 @@ export interface Opportunity {
   title: string;
   detail: string;
   category: 'measurement' | 'performance' | 'creative' | 'governance';
+  /** Health code when the finding comes from Journey Health (translated in the UI). */
+  code?: string;
+  params?: Record<string, string | number>;
 }
 
-function healthOpportunities(journey: Journey): Opportunity[] {
-  return validateJourney(journey).map(issue => ({
+function healthOpportunities(journey: Journey, workspace: Workspace): Opportunity[] {
+  return validateJourney(journey, workspace).map(issue => ({
     id: `health-${journey.id}-${issue.id}`,
     severity: issue.severity === 'error' ? 'high' : issue.severity === 'warning' ? 'medium' : 'low',
     journeyId: journey.id,
     nodeId: issue.nodeId,
     title: issue.title,
     detail: issue.detail,
-    category: issue.title.toLowerCase().includes('creative') ? 'creative' : 'governance'
+    category: issue.category === 'measurement' ? 'measurement' : issue.category === 'content' ? 'creative' : 'governance',
+    code: issue.code,
+    params: issue.params
   }));
 }
 
 export function detectOpportunities(workspace: Workspace): Opportunity[] {
-  const items: Opportunity[] = workspace.journeys.flatMap(healthOpportunities);
+  const items: Opportunity[] = workspace.journeys.flatMap(journey => healthOpportunities(journey, workspace));
   const active = activePerformanceSnapshot(workspace);
   const compare = comparePerformanceSnapshot(workspace);
 
   for (const journey of workspace.journeys) {
     for (const node of journey.nodes) {
-      if (!['meta', 'googleAds', 'conversion', 'lead', 'booking', 'cta'].includes(node.data.type)) continue;
+      if (!(isPaidTouchpoint(node.data) || ['conversion', 'cta', 'shopCheckout'].includes(node.data.type))) continue;
       const records = recordsForNode(workspace, journey.id, node.id, active);
       if (active && records.length === 0) {
         items.push({ id: `unmapped-${journey.id}-${node.id}`, severity: node.data.type === 'conversion' ? 'high' : 'medium', journeyId: journey.id, nodeId: node.id, title: 'No performance mapping', detail: `${node.data.label} has no metric record in the active snapshot.`, category: 'measurement' });

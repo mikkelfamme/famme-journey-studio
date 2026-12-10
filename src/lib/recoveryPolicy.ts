@@ -10,7 +10,7 @@
 export const RECOVERY_LIMIT = 12;
 export const RECOVERY_MIN_INTERVAL_MS = 5 * 60 * 1000;
 
-export type RecoveryReason = 'autosave' | 'before-import' | 'before-restore' | 'before-reset';
+export type RecoveryReason = 'autosave' | 'before-import' | 'before-restore' | 'before-reset' | 'before-migration';
 
 export function shouldCreateAutosaveSnapshot(latestCreatedAt: string | undefined, now: number, minIntervalMs = RECOVERY_MIN_INTERVAL_MS): boolean {
   if (!latestCreatedAt) return true;

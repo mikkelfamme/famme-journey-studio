@@ -31,14 +31,23 @@ export function createDemoWorkspace(): Workspace {
     successCriteria: 'Qualified traffic progresses from intent to purchase with measurable handoffs.',
     dependencies: 'Landing page quality, checkout availability and complete purchase tracking.'
   };
-  const paidNode = purchase.nodes.find(node => node.data.type === 'googleAds');
+  const paidNode = purchase.nodes.find(node => node.data.type === 'touchpoint');
   if (paidNode) {
     paidNode.data.label = 'Search intent';
-    paidNode.data.tracking = [{ id: makeId('tracking'), platform: 'Google Ads', event: 'click', status: 'implemented', note: 'Synthetic demo setup.' }];
+    paidNode.data.tracking = [{ id: makeId('tracking'), platform: 'Google Ads', event: 'click', status: 'implemented', note: 'Clicks are counted by the ad platform. Synthetic demo setup.', consent: ['ad_storage', 'ad_user_data', 'ad_personalization'] }];
+    paidNode.data.owner = 'Paid media';
+    paidNode.data.kpi = 'Clicks';
+    paidNode.data.kpiTarget = '6,000 per month';
     paidNode.data.creatives = [{ id: makeId('creative'), format: 'Search', name: 'Intent ad', headline: 'Plan your city experience', cta: 'Book now', finalUrl: 'https://example.com/tickets', status: 'live', message: 'Synthetic demo creative.' }];
   }
   const purchaseNode = purchase.nodes.find(node => node.data.type === 'conversion');
-  if (purchaseNode) purchaseNode.data.tracking = [{ id: makeId('tracking'), platform: 'GA4', event: 'purchase', status: 'implemented', note: 'Synthetic demo event.' }];
+  if (purchaseNode) {
+    purchaseNode.data.tracking = purchaseNode.data.tracking.map(row => row.platform === 'GA4' ? { ...row, status: 'implemented', note: 'Synthetic demo event.' } : row.platform === 'Meta Pixel' ? { ...row, status: 'validate' } : row);
+    purchaseNode.data.owner = 'E-commerce';
+    purchaseNode.data.kpi = 'Purchases';
+    purchaseNode.data.kpiTarget = '750 per month';
+    purchaseNode.data.conversionValue = 385;
+  }
 
   const membership = journeyFromTemplate(membershipTemplate, 'Membership acquisition', workspace.organization);
   membership.status = 'active';
@@ -53,7 +62,7 @@ export function createDemoWorkspace(): Workspace {
     dependencies: 'Value proposition, membership tracking and CRM onboarding.'
   };
   const membershipConversion = membership.nodes.find(node => node.data.type === 'conversion');
-  if (membershipConversion) membershipConversion.data.tracking = [{ id: makeId('tracking'), platform: 'GA4', event: 'membership_purchase', status: 'implemented', note: 'Synthetic demo event.' }];
+  if (membershipConversion) membershipConversion.data.tracking = membershipConversion.data.tracking.map(row => row.platform === 'GA4' ? { ...row, event: 'purchase', status: 'implemented', note: 'Synthetic demo event.' } : row);
 
   workspace.journeys = [purchase, membership];
   const generatedAt = new Date().toISOString();
@@ -67,7 +76,7 @@ export function createDemoWorkspace(): Workspace {
       {
         id: makeId('metric'),
         journeyId: purchase.id,
-        nodeId: findNodeId({ ...workspace, journeys: [purchase, membership] }, purchase.id, 'googleAds'),
+        nodeId: findNodeId({ ...workspace, journeys: [purchase, membership] }, purchase.id, 'touchpoint'),
         source: 'Synthetic paid media',
         quality: 'direct',
         mappingNote: 'Direct demo mapping.',
@@ -110,7 +119,7 @@ export function createDemoWorkspace(): Workspace {
           users: 510,
           sharePct: 68.7,
           steps: purchase.nodes
-            .filter(node => ['googleAds','landingPage','cta','conversion'].includes(node.data.type))
+            .filter(node => ['touchpoint','landingPage','cta','shopCheckout','conversion'].includes(node.data.type))
             .map(node => ({ nodeId: node.id, label: node.data.label }))
         }]
       }

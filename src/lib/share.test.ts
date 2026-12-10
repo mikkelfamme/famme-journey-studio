@@ -10,7 +10,7 @@ describe('portfolio export', () => {
     expect(portfolio.performanceSnapshots).toHaveLength(0);
     expect(portfolio.actualPathSnapshots).toHaveLength(0);
     expect(portfolio.journeys[0].annotations).toHaveLength(0);
-    const paid = portfolio.journeys[0].nodes.find(node => node.data.type === 'googleAds');
+    const paid = portfolio.journeys[0].nodes.find(node => node.data.type === 'touchpoint');
     expect(paid?.data.label).toBe('Paid search');
     expect(paid?.data.tracking[0]?.event).toMatch(/Measurement signal/);
   });

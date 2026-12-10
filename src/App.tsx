@@ -13,6 +13,10 @@ import { ComponentsView } from './features/journeys/ComponentsView';
 import { InsightsView } from './features/insights/InsightsView';
 import { SettingsView } from './features/workspace/SettingsView';
 import { ShareView } from './features/workspace/ShareView';
+import { MeasurementView } from './features/measurement/MeasurementView';
+import { PersonasView } from './features/personas/PersonasView';
+import { BacklogView } from './features/backlog/BacklogView';
+import { validateJourney, validateMeasurementSetup } from './lib/health';
 import { WelcomeTour } from './components/WelcomeTour';
 import { CommandPalette, type CommandAction } from './components/CommandPalette';
 import { HelpDrawer } from './components/HelpDrawer';
@@ -32,7 +36,7 @@ type JourneyOpenState = { journey: Journey; mode: 'edit' | 'view'; nodeId?: stri
 
 export default function App() {
   const { workspace, loading, saveState, lastSavedAt, saveError, replaceWorkspace, updateWorkspace, saveNow } = useWorkspace();
-  const { t } = useI18n();
+  const { t, tf } = useI18n();
   const [view, setView] = useState<AppView>('journeys');
   const [openJourney, setOpenJourney] = useState<JourneyOpenState>(null);
   const [openTemplate, setOpenTemplate] = useState<JourneyTemplate | null>(null);
@@ -83,7 +87,7 @@ export default function App() {
     if (!confirmDiscardUnsaved()) return;
     const template = workspace.templates[0];
     if (!template) return;
-    const name = window.prompt('Journey name', 'New customer journey');
+    const name = window.prompt(t('journeys.namePrompt'), t('journeys.defaultName'));
     if (!name) return;
     const journey = journeyFromTemplate(template, name, workspace.organization);
     updateWorkspace(ws => ({ ...ws, journeys: [...ws.journeys, journey] }));
@@ -92,29 +96,30 @@ export default function App() {
 
   const commands = useMemo<CommandAction[]>(() => {
     if (!workspace) return [];
-    const viewLabels: Array<[AppView, string]> = [['journeys',t('nav.journeys')],['master',t('nav.master')],['insights',t('nav.insights')],['templates',t('nav.templates')],['components',t('nav.components')],['share',t('nav.share')],['settings',t('nav.settings')],['about',t('nav.about')]];
-    const actions: CommandAction[] = viewLabels.map(([id,label]) => ({ id:`view-${id}`, label:`Go to ${label}`, group:'Navigation', keywords:id, run:leaveEditor(()=>{setOpenJourney(null);setOpenTemplate(null);setView(id);}) }));
-    actions.unshift({ id:'new-journey', label:t('topbar.newJourney'), group:'Create', run:newJourney });
-    actions.push({ id:'import', label:t('topbar.import'), group:'Workspace', run:()=>inputRef.current?.click() });
-    actions.push({ id:'export', label:t('topbar.export'), group:'Workspace', run:()=>downloadWorkspace(workspace) });
-    if (!openJourney && !openTemplate) actions.push({ id:'save-now', label:t('settings.saveNow'), group:'Workspace', shortcut:'Ctrl/⌘ S', run:()=>void saveNow() });
-    actions.push({ id:'help', label:'Open contextual help', group:'Help', shortcut:'?', run:()=>setHelpOpen(true) });
+    const viewLabels: Array<[AppView, string]> = [['journeys',t('nav.journeys')],['master',t('nav.master')],['personas',t('nav.personas')],['measurement',t('nav.measurement')],['insights',t('nav.insights')],['backlog',t('nav.backlog')],['templates',t('nav.templates')],['components',t('nav.components')],['share',t('nav.share')],['settings',t('nav.settings')],['about',t('nav.about')]];
+    const actions: CommandAction[] = viewLabels.map(([id,label]) => ({ id:`view-${id}`, label:tf('command.goTo', { label }), group:t('command.group.navigation'), keywords:id, run:leaveEditor(()=>{setOpenJourney(null);setOpenTemplate(null);setView(id);}) }));
+    actions.unshift({ id:'new-journey', label:t('topbar.newJourney'), group:t('command.group.create'), run:newJourney });
+    actions.push({ id:'export-measurement', label:t('command.measurementPlan'), group:t('command.group.workspace'), keywords:'csv markdown gtm tracking', run:leaveEditor(()=>{setOpenJourney(null);setOpenTemplate(null);setView('measurement');}) });
+    actions.push({ id:'import', label:t('topbar.import'), group:t('command.group.workspace'), run:()=>inputRef.current?.click() });
+    actions.push({ id:'export', label:t('topbar.export'), group:t('command.group.workspace'), run:()=>downloadWorkspace(workspace) });
+    if (!openJourney && !openTemplate) actions.push({ id:'save-now', label:t('settings.saveNow'), group:t('command.group.workspace'), shortcut:'Ctrl/⌘ S', run:()=>void saveNow() });
+    actions.push({ id:'help', label:t('command.help'), group:t('command.group.help'), shortcut:'?', run:()=>setHelpOpen(true) });
     for (const journey of workspace.journeys) {
-      actions.push({ id:`journey-edit-${journey.id}`, label:`${t('journeys.edit')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'edit' })) });
-      actions.push({ id:`journey-view-${journey.id}`, label:`${t('journeys.view')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'view' })) });
+      actions.push({ id:`journey-edit-${journey.id}`, label:`${t('journeys.edit')}: ${journey.name}`, group:t('command.group.openJourney'), keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'edit' })) });
+      actions.push({ id:`journey-view-${journey.id}`, label:`${t('journeys.view')}: ${journey.name}`, group:t('command.group.openJourney'), keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'view' })) });
       for (const node of journey.nodes) {
         const tracking = node.data.tracking.map(item => `${item.platform} ${item.event} ${item.status}`).join(' ');
         const creatives = node.data.creatives.map(item => `${item.name} ${item.format} ${item.headline ?? ''} ${item.finalUrl ?? ''}`).join(' ');
-        actions.push({ id:`node-${journey.id}-${node.id}`, label:`${node.data.label} · ${journey.name}`, group:'Journey content', keywords:`${node.data.type} ${node.data.stage} ${node.data.description ?? ''} ${node.data.url ?? ''} ${tracking} ${creatives}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'view', nodeId:node.id })) });
+        actions.push({ id:`node-${journey.id}-${node.id}`, label:`${node.data.label} · ${journey.name}`, group:t('command.group.content'), keywords:`${node.data.type} ${node.data.platform ?? ''} ${node.data.owner ?? ''} ${node.data.stage} ${node.data.description ?? ''} ${node.data.url ?? ''} ${tracking} ${creatives}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'view', nodeId:node.id })) });
       }
     }
     for (const template of workspace.templates) {
-      actions.push({ id:`template-${template.id}`, label:`Edit template: ${template.name}`, group:'Templates', keywords:`${template.category} ${template.scope} ${template.tags.join(' ')} ${template.author}`, run:leaveEditor(()=>{setOpenJourney(null);setOpenTemplate(template);}) });
+      actions.push({ id:`template-${template.id}`, label:tf('command.editTemplate', { name: template.name }), group:t('nav.templates'), keywords:`${template.category} ${template.scope} ${template.tags.join(' ')} ${template.author}`, run:leaveEditor(()=>{setOpenJourney(null);setOpenTemplate(template);}) });
     }
-    if (openJourney) actions.unshift({ id:'close-journey', label:'Close current journey', group:'Journey', run:leaveEditor(()=>setOpenJourney(null)) });
-    if (openTemplate) actions.unshift({ id:'close-template', label:'Close template editor', group:'Templates', run:leaveEditor(()=>setOpenTemplate(null)) });
+    if (openJourney) actions.unshift({ id:'close-journey', label:t('command.closeJourney'), group:t('command.group.journey'), run:leaveEditor(()=>setOpenJourney(null)) });
+    if (openTemplate) actions.unshift({ id:'close-template', label:t('command.closeTemplate'), group:t('nav.templates'), run:leaveEditor(()=>setOpenTemplate(null)) });
     return actions;
-  }, [workspace, openJourney, openTemplate, saveNow, t]);
+  }, [workspace, openJourney, openTemplate, saveNow, t, tf]);
 
   useEffect(() => {
     if (workspace?.settings.language) document.documentElement.lang = workspace.settings.language;
@@ -133,7 +138,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [openJourney, openTemplate, saveNow]);
 
-  if (loading) return <div className="loading-screen">Loading Journey Studio…</div>;
+  if (loading) return <div className="loading-screen">{t('app.loading')}</div>;
   if (!workspace) return <><Onboarding/><UpdateToast/></>;
 
   const hiddenInput = <input ref={inputRef} hidden type="file" accept=".fjs,.json,application/json" onChange={event => { void readImport(event.target.files?.[0]); event.currentTarget.value=''; }}/>;
@@ -150,6 +155,9 @@ export default function App() {
     return <><JourneyEditor journey={current} initialNodeId={openJourney.nodeId} onClose={()=>setOpenJourney(null)}/><HelpDrawer view="journeys" open={helpOpen} onClose={()=>setHelpOpen(false)}/><UpdateToast/>{overlays}</>;
   }
 
-  const titleMap: Record<AppView,string> = { journeys:t('nav.journeys'), master:t('nav.master'), insights:t('nav.insights'), templates:t('nav.templates'), components:t('nav.components'), share:t('nav.share'), settings:t('nav.settings'), about:t('nav.about') };
-  return <div className="app-shell"><Sidebar view={view} onView={setView}/><main className="main-shell"><Topbar title={titleMap[view]} subtitle={`${workspace.organization} · ${workspace.name}`} onExport={()=>downloadWorkspace(workspace)} onImport={()=>inputRef.current?.click()} onCommand={()=>setCommandOpen(true)} onHelp={()=>setHelpOpen(value=>!value)} saveState={saveState} lastSavedAt={lastSavedAt} saveError={saveError}/><div className="main-content">{view==='journeys'&&<JourneysView onEdit={journey=>setOpenJourney({ journey, mode:'edit' })} onView={journey=>setOpenJourney({ journey, mode:'view' })}/>} {view==='master'&&<MasterView/>} {view==='insights'&&<InsightsView onImport={()=>inputRef.current?.click()}/>} {view==='templates'&&<TemplatesView onOpen={journey=>setOpenJourney({ journey, mode:'edit' })} onEditTemplate={template=>setOpenTemplate(template)}/>} {view==='components'&&<ComponentsView/>} {view==='share'&&<ShareView/>} {view==='settings'&&<SettingsView/>} {view==='about'&&<AboutView/>}</div></main><WelcomeTour/><HelpDrawer view={view} open={helpOpen} onClose={()=>setHelpOpen(false)}/><UpdateToast/>{overlays}</div>;
+  const titleMap: Record<AppView,string> = { journeys:t('nav.journeys'), master:t('nav.master'), personas:t('nav.personas'), measurement:t('nav.measurement'), insights:t('nav.insights'), backlog:t('nav.backlog'), templates:t('nav.templates'), components:t('nav.components'), share:t('nav.share'), settings:t('nav.settings'), about:t('nav.about') };
+  const measurementIssues = validateMeasurementSetup(workspace).filter(issue => issue.severity !== 'info').length + workspace.journeys.reduce((sum, journey) => sum + validateJourney(journey, workspace).filter(issue => issue.category === 'measurement' && issue.severity !== 'info').length, 0);
+  const openBacklog = workspace.backlog.filter(item => item.status === 'doing' || item.status === 'planned' || item.status === 'idea').length;
+  const openNode = (journey: Journey, nodeId?: string) => setOpenJourney({ journey, mode: 'edit', nodeId });
+  return <div className="app-shell"><Sidebar view={view} onView={setView} badges={{ measurement: measurementIssues, backlog: openBacklog }}/><main className="main-shell"><Topbar title={titleMap[view]} subtitle={`${workspace.organization} · ${workspace.name}`} onExport={()=>downloadWorkspace(workspace)} onImport={()=>inputRef.current?.click()} onCommand={()=>setCommandOpen(true)} onHelp={()=>setHelpOpen(value=>!value)} saveState={saveState} lastSavedAt={lastSavedAt} saveError={saveError}/><div className="main-content">{view==='journeys'&&<JourneysView onEdit={journey=>setOpenJourney({ journey, mode:'edit' })} onView={journey=>setOpenJourney({ journey, mode:'view' })} onNavigate={setView}/>} {view==='master'&&<MasterView/>} {view==='personas'&&<PersonasView/>} {view==='measurement'&&<MeasurementView onOpenNode={openNode}/>} {view==='backlog'&&<BacklogView onOpenNode={openNode}/>} {view==='insights'&&<InsightsView onImport={()=>inputRef.current?.click()}/>} {view==='templates'&&<TemplatesView onOpen={journey=>setOpenJourney({ journey, mode:'edit' })} onEditTemplate={template=>setOpenTemplate(template)}/>} {view==='components'&&<ComponentsView/>} {view==='share'&&<ShareView/>} {view==='settings'&&<SettingsView/>} {view==='about'&&<AboutView/>}</div></main><WelcomeTour/><HelpDrawer view={view} open={helpOpen} onClose={()=>setHelpOpen(false)}/><UpdateToast/>{overlays}</div>;
 }

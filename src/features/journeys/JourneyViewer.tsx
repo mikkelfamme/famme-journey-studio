@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Background, ConnectionMode, MarkerType, ReactFlow, type NodeMouseHandler, type NodeChange } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, FileImage, Maximize, Minimize, Pencil, Printer, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, FileImage, LayoutGrid, Maximize, Minimize, Pencil, Printer, Workflow, X } from 'lucide-react';
+import { JourneyMap } from './JourneyMap';
+import { ExternalImage } from '../../components/ExternalImage';
 import type { Journey, JourneyNode } from '../../types/domain';
 import { JourneyNodeComponent } from './JourneyNode';
 import { JourneyEdgeComponent } from './JourneyEdge';
@@ -18,7 +20,8 @@ const nodeTypes = { journey: JourneyNodeComponent };
 const edgeTypes = { journeyEdge: JourneyEdgeComponent };
 
 export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: { journey: Journey; initialSelectedId?: string; onClose: () => void; onEdit: () => void }) {
-  const { t, status, language } = useI18n();
+  const { t, status, language, nodeType, stage } = useI18n();
+  const [mode, setMode] = useState<'diagram' | 'map'>('diagram');
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? null);
   const [measurements, setMeasurements] = useState<Record<string, {width:number;height:number}>>({});
   const [presenting, setPresenting] = useState(false);
@@ -88,7 +91,7 @@ export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: {
   return <div className={`viewer-screen ${presenting ? 'presentation-mode' : ''}` }>
     <header className="viewer-topbar no-print">
       <div className="viewer-topbar-left">
-        <button className="icon-button" onClick={onClose} title={t('viewer.back')}><ArrowLeft size={18}/></button>
+        <button className="icon-button" onClick={onClose} title={t('viewer.back')} aria-label={t('viewer.back')}><ArrowLeft size={18}/></button>
         <div className="editor-title"><strong>{journey.name}</strong><span>{t('viewer.readOnly')} · {status(journey.status)} · {journey.scope} · {journey.nodes.length} {t('journeys.nodes')}</span></div>
       </div>
       <div className="viewer-topbar-actions">
@@ -98,6 +101,10 @@ export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: {
           <button className="button" disabled={presentationIndex < 0 || presentationIndex >= presentationOrder.length-1} onClick={()=>stepPresentation(1)}>{t('viewer.next')}<ChevronRight size={15}/></button>
           <button className="button primary" onClick={()=>void togglePresentation()}><Minimize size={15}/>{t('viewer.exitPresentation')}</button>
         </> : <>
+          <div className="segmented view-switch" role="tablist" aria-label={t('viewer.mode')}>
+            <button role="tab" aria-selected={mode === 'diagram'} className={mode === 'diagram' ? 'active' : ''} onClick={() => setMode('diagram')}><Workflow size={14}/>{t('viewer.diagram')}</button>
+            <button role="tab" aria-selected={mode === 'map'} className={mode === 'map' ? 'active' : ''} onClick={() => setMode('map')}><LayoutGrid size={14}/>{t('viewer.map')}</button>
+          </div>
           <button className="button" onClick={()=>void togglePresentation()}><Maximize size={15}/>{t('viewer.presentation')}</button>
           <button className="button" onClick={()=>downloadJourneySvg(measuredJourney, language)}><FileImage size={15}/> SVG</button>
           <button className="button" onClick={()=>void downloadJourneyPng(measuredJourney, language)}><FileImage size={15}/> PNG</button>
@@ -107,7 +114,7 @@ export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: {
       </div>
     </header>
     {presenting&&<div className="presentation-hint no-print">{t('viewer.presentationHint')}</div>}
-    <div className={`viewer-layout ${selected ? 'details-open' : ''}` }>
+    {mode === 'map' && !presenting ? <div className="viewer-map-wrap no-print"><JourneyMap journey={journey} onSelect={id => { setSelectedId(id); setMode('diagram'); }}/></div> : <div className={`viewer-layout ${selected ? 'details-open' : ''}` }>
       <div className="viewer-canvas canvas-wrap no-print">
         <StageBackdrop viewport={canvasViewport} orientation={journey.layoutOrientation ?? 'horizontal'}/>
         <ReactFlow onNodesChange={onMeasured}
@@ -142,25 +149,31 @@ export function JourneyViewer({ journey, initialSelectedId, onClose, onEdit }: {
         </ReactFlow>
       </div>
       {selected && <aside className="viewer-details no-print">
-        <div className="viewer-details-head"><div><span>{t('viewer.details')}</span><strong>{selected.data.label}</strong><small>{selected.data.type} · {selected.data.stage}</small></div><button className="icon-button" onClick={() => setSelectedId(null)}><X size={15}/></button></div>
+        <div className="viewer-details-head"><div><span>{t('viewer.details')}</span><strong>{selected.data.label}</strong><small>{selected.data.type === 'touchpoint' && selected.data.platform ? selected.data.platform : nodeType(selected.data.type)} · {stage(selected.data.stage)}</small></div><button className="icon-button" aria-label={t('common.close')} onClick={() => setSelectedId(null)}><X size={15}/></button></div>
         {selected.data.description && <p className="viewer-description">{selected.data.description}</p>}
+        {(selected.data.customerNeed || selected.data.painPoints || selected.data.owner || selected.data.kpi || typeof selected.data.emotion === 'number') && <dl className="viewer-facts">
+          {selected.data.customerNeed && <><dt>{t('inspector.customerNeed')}</dt><dd>{selected.data.customerNeed}</dd></>}
+          {typeof selected.data.emotion === 'number' && <><dt>{t('inspector.emotion')}</dt><dd>{selected.data.emotion > 0 ? '+' : ''}{selected.data.emotion} · {t(`emotion.${selected.data.emotion}`)}</dd></>}
+          {selected.data.painPoints && <><dt>{t('inspector.painPoints')}</dt><dd>{selected.data.painPoints}</dd></>}
+          {selected.data.owner && <><dt>{t('inspector.owner')}</dt><dd>{selected.data.owner}</dd></>}
+          {selected.data.kpi && <><dt>{t('inspector.kpi')}</dt><dd>{selected.data.kpi}{selected.data.kpiTarget ? ` · ${selected.data.kpiTarget}` : ''}</dd></>}
+        </dl>}
         {nodeUrl && <div className="viewer-link-card"><span>URL</span><a href={nodeUrl} target="_blank" rel="noreferrer">{nodeUrl}<ExternalLink size={13}/></a></div>}
         <section className="viewer-detail-section">
           <h4>{t('viewer.creatives')} <span>{selected.data.creatives.length}</span></h4>
           {selected.data.creatives.length === 0 ? <p className="muted-small">{t('viewer.noMedia')}</p> : selected.data.creatives.map(creative => {
-            const image = creative.imageDataUrl || creative.imageUrl;
             return <article className="viewer-creative" key={creative.id}>
-              {image && <img src={image} alt={creative.name || 'Creative preview'} loading="lazy"/>}
-              <div className="viewer-creative-body"><strong>{creative.name || 'Creative'}</strong><small>{creative.format} · {creative.status ?? 'draft'}</small>{creative.headline && <p>{creative.headline}</p>}{creative.finalUrl && <a href={creative.finalUrl} target="_blank" rel="noreferrer">{t('viewer.openUrl')}<ExternalLink size={12}/></a>}</div>
+              <ExternalImage dataUrl={creative.imageDataUrl} url={creative.imageUrl} alt={creative.name || t('creative.preview')}/>
+              <div className="viewer-creative-body"><strong>{creative.name || t('creative.untitled')}</strong><small>{creative.format} · {t(`creativeStatus.${creative.status ?? 'draft'}`)}</small>{creative.headline && <p>{creative.headline}</p>}{creative.finalUrl && <a href={creative.finalUrl} target="_blank" rel="noreferrer">{t('viewer.openUrl')}<ExternalLink size={12}/></a>}</div>
             </article>;
           })}
         </section>
         <section className="viewer-detail-section">
           <h4>{t('viewer.tracking')} <span>{selected.data.tracking.length}</span></h4>
-          {selected.data.tracking.map(item => <div className="viewer-tracking-row" key={item.id}><strong>{item.event || 'Signal'}</strong><span>{item.platform} · {item.status}</span></div>)}
+          {selected.data.tracking.map(item => <div className="viewer-tracking-row" key={item.id}><strong>{item.event || t('tracking.unnamed')}</strong><span>{item.platform} · {t(`trackingStatus.${item.status}`)}</span></div>)}
         </section>
       </aside>}
-    </div>
+    </div>}
     <JourneyPrintSheet journey={measuredJourney}/>
   </div>;
 }

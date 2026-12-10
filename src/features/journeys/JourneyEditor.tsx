@@ -46,14 +46,23 @@ import { areNodesAdjacent } from '../../lib/graphGeometry';
 import { planDiagram } from '../../lib/diagramGeometry';
 import { DIAGRAM } from '../../lib/diagramDesign';
 import { useUnsavedGuard } from '../../lib/unsavedGuard';
+import { ExperiencePanel, SimulationPanel } from './ExperiencePanels';
+import { simulateJourney } from '../../lib/simulation';
+import { createBacklogItem } from '../../lib/experience';
+import { applyConsentDefaults } from '../../lib/measurement';
+import { isMetaPlatform } from '../../lib/nodeTypes';
+import type { HealthIssue } from '../../lib/health';
+import { useHealthText } from './HealthPanel';
+import { Calculator, HeartHandshake } from 'lucide-react';
 
 const nodeTypes = { journey: JourneyNodeComponent };
 const edgeTypes = { journeyEdge: JourneyEdgeComponent };
-type InspectorMode = 'properties' | 'plan' | 'health' | 'versions' | 'actual';
+type InspectorMode = 'properties' | 'plan' | 'health' | 'versions' | 'actual' | 'experience' | 'simulation';
 
 export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Journey; initialNodeId?: string; onClose: () => void }) {
   const { workspace, updateJourney, updateWorkspace } = useWorkspace();
-  const { t, status, stage, language } = useI18n();
+  const { t, tf, status, stage, language } = useI18n();
+  const healthText = useHealthText();
   const initialDraft = structuredClone(journey);
   initialDraft.edges = normalizeJourneyEdgeHandles(initialDraft.nodes, initialDraft.edges);
   const draftHistory = useHistoryState<Journey>(initialDraft);
@@ -112,14 +121,14 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
     setSelectedEdgeId(selection.nodes.length === 0 && selection.edges.length === 1 ? selection.edges[0].id : null);
   }, []);
 
-  function addNode(type: JourneyNodeType, label: string, stage: FunnelStage) {
+  function addNode(type: JourneyNodeType, label: string, stage: FunnelStage, extra: Partial<JourneyNodeData> = {}) {
     const count = draft.nodes.filter(node => node.data.stage === stage).length;
     const orientation = draft.layoutOrientation ?? 'horizontal';
     const position = orientation === 'vertical'
       ? { x: 110 + count * 322, y: STAGE_NODE_Y[stage] }
       : { x: STAGE_NODE_X[stage], y: 110 + count * 166 };
     const id = makeId('node');
-    setDraft(d => ({ ...d, nodes: [...d.nodes, { id, type: 'journey', position, data: { label, type, stage, description: '', tracking: [], creatives: [], annotations: [] } }] }));
+    setDraft(d => ({ ...d, nodes: [...d.nodes, { id, type: 'journey', position, data: { ...extra, label, type, stage, description: '', tracking: [], creatives: [], annotations: [] } }] }));
     setSelectedIds([id]);
     setSelectedEdgeId(null);
     setInspectorMode('properties');
@@ -249,12 +258,15 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
 
   function saveAsTemplate() {
     if (!workspace) return;
-    const name = window.prompt('Template name', draft.name);
+    const name = window.prompt(t('editor.templateName'), draft.name);
     if (!name) return;
+    // Copy the journey's structure (before RC13.1 the template was saved without any steps).
+    const nodes = structuredClone(draft.nodes).map(node => ({ ...node, selected: false, data: { ...node.data, annotations: [], componentId: undefined, componentSyncedAt: undefined } }));
+    const edges = structuredClone(draft.edges).map(edge => ({ ...edge, selected: false }));
     updateWorkspace(ws => ({ ...ws, templates: [...ws.templates, {
       id: makeId('template'),
       name,
-      description: '',
+      description: draft.description,
       category: 'Custom',
       scope: draft.scope,
       system: false,
@@ -263,16 +275,18 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
       author: ws.organization || 'Local author',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      nodes: [],
-      edges: [],
-      planInputs: {}
+      layoutOrientation: draft.layoutOrientation,
+      nodes,
+      edges,
+      planInputs: structuredClone(draft.planInputs)
     }] }));
+    window.alert(t('editor.templateSaved'));
   }
 
   function saveSelectedAsComponent() {
     if (!selected || !workspace) return;
-    const name = window.prompt('Component name', selected.data.label); if (!name) return;
-    const description = window.prompt('Component description', selected.data.description ?? '') ?? '';
+    const name = window.prompt(t('library.namePrompt'), selected.data.label); if (!name) return;
+    const description = window.prompt(t('library.descriptionPrompt'), selected.data.description ?? '') ?? '';
     const component = componentFromNode(name, description, selected.data);
     updateWorkspace(ws => ({ ...ws, components: [...ws.components, component] }));
     setDraft(d => ({ ...d, nodes: d.nodes.map(n => n.id === selected.id ? { ...n, data: { ...n.data, componentId: component.id, componentSyncedAt: component.updatedAt } } : n) }));
@@ -306,19 +320,19 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
 
   function saveVersion() {
     const defaultLabel = `v${draft.versions.length + 1}`;
-    const label = window.prompt('Version label', defaultLabel); if (!label) return;
-    const note = window.prompt('Version note (optional)', '') ?? '';
+    const label = window.prompt(t('versions.labelPrompt'), defaultLabel); if (!label) return;
+    const note = window.prompt(t('versions.notePrompt'), '') ?? '';
     setDraft(d => ({ ...d, versions: [...d.versions, createJourneyVersion(d, label, note)] }));
   }
 
   function restoreJourneyVersion(version: JourneyVersion) {
-    if (!window.confirm(`Restore ${version.label}? A new version of the current state is recommended before restoring.`)) return;
+    if (!window.confirm(tf('versions.restoreConfirm', { label: version.label }))) return;
     setDraft(d => restoreVersion(d, version));
     clearSelection();
   }
 
   function deleteVersion(versionId: string) {
-    if (!window.confirm('Delete this saved version?')) return;
+    if (!window.confirm(t('versions.deleteConfirm'))) return;
     setDraft(d => ({ ...d, versions: d.versions.filter(v => v.id !== versionId) }));
   }
 
@@ -346,6 +360,7 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
   const activePath = useMemo(() => selected ? traceConnectedPath(draft.nodes, draft.edges, selected.id) : null, [selected?.id, draft.nodes, draft.edges]);
   const stageMismatchCount = useMemo(() => draft.nodes.filter(node => isStageMismatch(node.data.stage, node.position, draft.layoutOrientation ?? 'horizontal')).length, [draft.nodes, draft.layoutOrientation]);
   const diagramRoutes = useMemo(() => planDiagram(draft.nodes, draft.edges), [draft.edges, draft.nodes]);
+  const simulation = useMemo(() => inspectorMode === 'simulation' && inspectorOpen && draft.simulation?.entryVolume ? simulateJourney(draft) : null, [inspectorMode, inspectorOpen, draft]);
 
   const flowNodes = useMemo(() => draft.nodes.map(node => {
     const data: JourneyNodeData = {
@@ -367,16 +382,19 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
         metrics: preferredMetrics(workspace, record, 2).map(metric => ({ key: metric.key, label: metric.label, formatted: metric.formatted }))
       };
     }
+    if (simulation) data.runtimeSimulatedVolume = simulation.volumes.get(node.id) ?? 0;
     if (inspectorMode === 'actual' && actualSnapshot) {
       const count = actualPaths.reduce((sum, path) => sum + path.steps.filter(step => step.nodeId === node.id).length, 0);
       if (count) data.runtimeActualCount = count;
     }
     const pathClass = activePath ? (activePath.activeNodes.has(node.id) ? 'path-active' : 'path-muted') : '';
     return { ...node, className: [node.className, pathClass].filter(Boolean).join(' '), data };
-  }), [draft.nodes, draft.id, draft.layoutOrientation, showPerformance, workspace, activeSnapshot, actualSnapshot, actualPaths, inspectorMode, activePath]);
+  }), [draft.nodes, draft.id, draft.layoutOrientation, showPerformance, workspace, activeSnapshot, actualSnapshot, actualPaths, inspectorMode, activePath, simulation]);
 
   const flowEdges = useMemo(() => draft.edges.map(edge => {
-    const label = edge.data?.label || edge.data?.signal || edge.data?.condition || undefined;
+    const simEdge = simulation?.edges.get(edge.id);
+    const baseLabel = edge.data?.label || edge.data?.signal || edge.data?.condition || undefined;
+    const label = simEdge ? `${simEdge.assumed ? '≈' : ''}${Math.round(simEdge.ratePct * 10) / 10}%${baseLabel ? ` · ${baseLabel}` : ''}` : baseLabel;
     const pathClass = activePath ? (activePath.activeEdges.has(edge.id) ? 'path-active' : 'path-muted') : '';
     const attached = edge.data?.connectionStyle === 'attached';
     return {
@@ -393,7 +411,7 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
       labelBgPadding: [6, 4] as [number, number],
       labelBgBorderRadius: 8
     };
-  }), [draft.edges, activePath, diagramRoutes]);
+  }), [draft.edges, activePath, diagramRoutes, simulation]);
 
   function selectHealthNode(nodeId: string) {
     setSelectedIds([nodeId]);
@@ -401,6 +419,22 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
     setDraftTransient(d => ({ ...d, nodes: d.nodes.map(n => ({ ...n, selected: n.id === nodeId })) }));
     setInspectorMode('properties');
     setInspectorOpen(true);
+  }
+
+  function fixHealthIssue(issue: HealthIssue) {
+    if (!issue.nodeId) return;
+    setDraft(d => ({ ...d, nodes: d.nodes.map(node => {
+      if (node.id !== issue.nodeId) return node;
+      if (issue.fix === 'applyConsent') return { ...node, data: applyConsentDefaults(node.data) };
+      if (issue.fix === 'markNotNeeded') return { ...node, data: { ...node.data, measurementNotNeeded: true } };
+      if (issue.fix === 'enableCapi') return { ...node, data: { ...node.data, tracking: node.data.tracking.map(row => isMetaPlatform(row.platform) ? { ...row, capi: true, dedupKey: row.dedupKey || 'event_id' } : row) } };
+      return node;
+    }) }));
+  }
+
+  function addIssueToBacklog(issue: HealthIssue) {
+    const copy = healthText(issue);
+    updateWorkspace(ws => ws.backlog.some(item => item.sourceId === `${draft.id}:${issue.id}`) ? ws : ({ ...ws, backlog: [...ws.backlog, createBacklogItem({ title: copy.title, detail: copy.detail, journeyId: draft.id, nodeId: issue.nodeId, source: issue.category === 'measurement' ? 'measurement' : 'health', sourceId: `${draft.id}:${issue.id}`, impact: issue.severity === 'error' ? 5 : issue.severity === 'warning' ? 3 : 2 })] }));
   }
 
   function closeEditor() {
@@ -412,20 +446,20 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
     <div className="editor-screen">
       <div className="editor-topbar">
         <div className="editor-topbar-left">
-          <button className="icon-button" onClick={closeEditor} title="Back"><ArrowLeft size={18} /></button>
-          <button className="icon-button panel-toggle" onClick={() => setPaletteOpen(value => !value)} title={paletteOpen ? 'Hide component palette' : 'Show component palette'}>{paletteOpen ? <PanelLeftClose size={16}/> : <PanelLeftOpen size={16}/>}</button>
+          <button className="icon-button" onClick={closeEditor} title={t('common.back')} aria-label={t('common.back')}><ArrowLeft size={18} /></button>
+          <button className="icon-button panel-toggle" onClick={() => setPaletteOpen(value => !value)} title={paletteOpen ? t('editor.hidePalette') : t('editor.showPalette')}>{paletteOpen ? <PanelLeftClose size={16}/> : <PanelLeftOpen size={16}/>}</button>
           <div className="editor-title"><strong>{draft.name}</strong><span>{status(draft.status)} · {draft.scope} · {draft.nodes.length} {t('journeys.nodes')} · {draft.edges.length} {t('journeys.connections')}</span></div>
           <label className="editor-status-control" title={t('editor.status')}><select value={draft.status} onChange={event => setJourneyStatus(event.target.value as JourneyStatus)}>{(['draft','active','paused','archived'] as JourneyStatus[]).map(value => <option key={value} value={value}>{status(value)}</option>)}</select></label>
           <span className={`editor-save-state ${draftHistory.canUndo ? 'dirty' : 'clean'}`}>{draftHistory.canUndo ? t('editor.unsaved') : <><CheckCircle2 size={12}/> {t('editor.savedLocally')}</>}</span>{stageMismatchCount>0&&<button className="stage-guardrail-warning" onClick={tidyLayout} title={t('editor.stageMismatchHelp')}><AlertTriangle size={12}/>{stageMismatchCount} {t('editor.stageMismatch')}</button>}
         </div>
         <div className="editor-actions">
           <div className="editor-action-group history-actions">
-            <button className="icon-button" onClick={draftHistory.undo} disabled={!draftHistory.canUndo} title="Undo (Ctrl/⌘ Z)" aria-label="Undo"><Undo2 size={16}/></button>
-            <button className="icon-button" onClick={draftHistory.redo} disabled={!draftHistory.canRedo} title="Redo (Ctrl/⌘ Y)" aria-label="Redo"><Redo2 size={16}/></button>
+            <button className="icon-button" onClick={draftHistory.undo} disabled={!draftHistory.canUndo} title={`${t('editor.undo')} (Ctrl/⌘ Z)`} aria-label={t('editor.undo')}><Undo2 size={16}/></button>
+            <button className="icon-button" onClick={draftHistory.redo} disabled={!draftHistory.canRedo} title={`${t('editor.redo')} (Ctrl/⌘ Y)`} aria-label={t('editor.redo')}><Redo2 size={16}/></button>
           </div>
           <div className="editor-action-group canvas-actions">
-            <button className="button" onClick={fitJourney} title="Fit the whole journey in view"><Maximize2 size={15}/> {t('editor.fit')}</button>
-            <button className="button" onClick={tidyLayout} title="Compact nodes into funnel stages"><LayoutGrid size={15}/> {t('editor.tidy')}</button>
+            <button className="button" onClick={fitJourney} title={t('editor.fitHelp')}><Maximize2 size={15}/> {t('editor.fit')}</button>
+            <button className="button" onClick={tidyLayout} title={t('editor.tidyHelp')}><LayoutGrid size={15}/> {t('editor.tidy')}</button>
             <label className="funnel-orientation-control" title={t('editor.orientationHelp')}><span>{t('editor.orientation')}</span><select value={draft.layoutOrientation ?? 'horizontal'} onChange={event => setFunnelOrientation(event.target.value as FunnelOrientation)}><option value="horizontal">{t('editor.horizontal')}</option><option value="vertical">{t('editor.vertical')}</option></select></label>
           </div>
           <div className="review-menu-wrap">
@@ -433,15 +467,17 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
             {reviewMenuOpen && <div className="review-menu">
               <button onClick={() => { setInspectorMode('plan'); setInspectorOpen(true); setReviewMenuOpen(false); }}><FileText size={15}/><span><strong>{t('editor.plan')}</strong><small>{t('editor.planDesc')}</small></span></button>
               <button onClick={() => { setInspectorMode('health'); setInspectorOpen(true); setReviewMenuOpen(false); }}><HeartPulse size={15}/><span><strong>{t('editor.health')}</strong><small>{t('editor.healthDesc')}</small></span></button>
+              <button onClick={() => { setInspectorMode('experience'); setInspectorOpen(true); setReviewMenuOpen(false); }}><HeartHandshake size={15}/><span><strong>{t('editor.experience')}</strong><small>{t('editor.experienceDesc')}</small></span></button>
+              <button onClick={() => { setInspectorMode('simulation'); setInspectorOpen(true); setReviewMenuOpen(false); }}><Calculator size={15}/><span><strong>{t('editor.simulation')}</strong><small>{t('editor.simulationDesc')}</small></span></button>
               <button onClick={() => { setInspectorMode('versions'); setInspectorOpen(true); setReviewMenuOpen(false); }}><Layers3 size={15}/><span><strong>{t('editor.versions')}</strong><small>{t('editor.versionsDesc')}</small></span></button>
               <button onClick={() => { setInspectorMode('actual'); setInspectorOpen(true); setReviewMenuOpen(false); }}><GitCompareArrows size={15}/><span><strong>{t('editor.actual')}</strong><small>{t('editor.actualDesc')}</small></span></button>
-              <button className={showPerformance ? 'selected' : ''} onClick={() => { const next=!showPerformance; setShowPerformance(next); updateWorkspace(ws=>({...ws,settings:{...ws.settings,showPerformanceOverlay:next}})); setReviewMenuOpen(false); }}><BarChart3 size={15}/><span><strong>{t('editor.performance')}</strong><small>{showPerformance ? 'Hide metrics overlay' : 'Show metrics on nodes'}</small></span></button>
+              <button className={showPerformance ? 'selected' : ''} onClick={() => { const next=!showPerformance; setShowPerformance(next); updateWorkspace(ws=>({...ws,settings:{...ws.settings,showPerformanceOverlay:next}})); setReviewMenuOpen(false); }}><BarChart3 size={15}/><span><strong>{t('editor.performance')}</strong><small>{showPerformance ? t('editor.performanceHide') : t('editor.performanceShow')}</small></span></button>
             </div>}
           </div>
-          <button className="icon-button" title="Export SVG" onClick={()=>downloadJourneySvg(draft, language)}><FileImage size={15}/></button><button className="icon-button" title="Export PNG" onClick={()=>void downloadJourneyPng(draft, language)}><FileImage size={15}/></button><button className="button" onClick={() => window.print()}><Printer size={15}/>{t('editor.print')}</button>
+          <button className="icon-button" title={t('editor.exportSvg')} aria-label={t('editor.exportSvg')} onClick={()=>downloadJourneySvg(draft, language)}><FileImage size={15}/></button><button className="icon-button" title={t('editor.exportPng')} aria-label={t('editor.exportPng')} onClick={()=>void downloadJourneyPng(draft, language)}><FileImage size={15}/></button><button className="button" onClick={() => window.print()}><Printer size={15}/>{t('editor.print')}</button>
           <button className="button template-button" onClick={saveAsTemplate}><Shapes size={15} /> {t('editor.template')}</button>
           <button className="button primary" onClick={save}><Save size={15} /> {t('editor.save')}</button>
-          <button className="icon-button panel-toggle" onClick={() => setInspectorOpen(value => !value)} title={inspectorOpen ? 'Hide inspector' : 'Show inspector'}>{inspectorOpen ? <PanelRightClose size={16}/> : <PanelRightOpen size={16}/>}</button>
+          <button className="icon-button panel-toggle" onClick={() => setInspectorOpen(value => !value)} title={inspectorOpen ? t('editor.hideInspector') : t('editor.showInspector')}>{inspectorOpen ? <PanelRightClose size={16}/> : <PanelRightOpen size={16}/>}</button>
         </div>
       </div>
       <div className={`editor-layout ${paletteOpen ? '' : 'palette-collapsed'} ${inspectorOpen ? '' : 'inspector-collapsed'}`}>
@@ -487,20 +523,24 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
             <button className="mini-action" onClick={alignSelectionLeft}><AlignHorizontalJustifyStart size={14}/> {t('editor.alignLeft')}</button>
             <button className="mini-action" onClick={distributeSelection}><Waypoints size={14}/> {t('editor.distribute')}</button>
             <select defaultValue="" onChange={e => { if (e.target.value) setSelectionStage(e.target.value as FunnelStage); e.target.value = ''; }}><option value="">{t('editor.setStage')}</option>{(['top','middle','bottom','lifecycle'] as FunnelStage[]).map(value => <option key={value} value={value}>{stage(value)}</option>)}</select>
-            <button className="mini-action" onClick={duplicateSelection}><Copy size={14}/> Duplicate</button>
-            <button className="mini-action danger-icon" onClick={deleteSelection}><Trash2 size={14}/> Delete</button>
+            <button className="mini-action" onClick={duplicateSelection}><Copy size={14}/> {t('node.duplicate')}</button>
+            <button className="mini-action danger-icon" onClick={deleteSelection}><Trash2 size={14}/> {t('node.delete')}</button>
           </div>}
         </div>
         {inspectorOpen && (inspectorMode === 'plan' ? (
-          <aside className="editor-panel plan-panel"><div className="panel-heading">Generated journey plan</div><pre>{plan}</pre></aside>
+          <aside className="editor-panel plan-panel"><div className="panel-heading">{t('editor.planHeading')}</div><pre>{plan}</pre></aside>
         ) : inspectorMode === 'health' ? (
-          <HealthPanel journey={draft} onSelectNode={selectHealthNode}/>
+          <HealthPanel journey={draft} workspace={workspace ?? undefined} onSelectNode={selectHealthNode} onFix={fixHealthIssue} onAddToBacklog={addIssueToBacklog}/>
+        ) : inspectorMode === 'experience' ? (
+          <ExperiencePanel journey={draft} onSelectNode={selectHealthNode}/>
+        ) : inspectorMode === 'simulation' ? (
+          <SimulationPanel journey={draft} workspace={workspace ?? undefined} onChange={simulationInput => setDraft(d => ({ ...d, simulation: simulationInput }))} onSelectNode={selectHealthNode}/>
         ) : inspectorMode === 'versions' ? (
           <VersionsPanel journey={draft} onSaveVersion={saveVersion} onRestore={restoreJourneyVersion} onDelete={deleteVersion}/>
         ) : inspectorMode === 'actual' && workspace ? (
           <ActualPanel journey={draft} workspace={workspace}/>
         ) : selectedEdge ? (
-          <EdgePropertiesPanel edge={selectedEdge} onChange={edge => setDraft(d => ({ ...d, edges: d.edges.map(e => e.id === edge.id ? edge : e) }))} onDelete={deleteSelection}/>
+          <EdgePropertiesPanel edge={selectedEdge} sourceLabel={draft.nodes.find(node => node.id === selectedEdge.source)?.data.label} targetLabel={draft.nodes.find(node => node.id === selectedEdge.target)?.data.label} onChange={edge => setDraft(d => ({ ...d, edges: d.edges.map(e => e.id === edge.id ? edge : e) }))} onDelete={deleteSelection}/>
         ) : (
           <PropertiesPanel
             data={selected?.data ?? null}

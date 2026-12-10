@@ -30,3 +30,9 @@ The imported workspace is independent of the original file. Export it again as `
 ## Migration limits
 
 Some old prototype concepts were presentation-only and have no direct 2.0 equivalent. Beta 1 preserves the operational journey model rather than pixel-perfect legacy UI state. Review cross-journey links and any old print-only settings after migration.
+
+## RC13 → RC13.1 card set
+
+On first load, RC13.1 stores the untouched workspace in the migration backup and as a recovery snapshot ("Before data-model update"), then converts the card set (see DATA-FORMATS.md) and writes `modelRevision: 2`. Journey versions and library components are converted the same way. Running the migration again changes nothing.
+
+To go back to RC13, restore or download the "Before data-model update" snapshot under Settings › Recovery before installing the older version. RC13 can open RC13.1 data but shows channel touchpoints as notes and ignores the new fields.

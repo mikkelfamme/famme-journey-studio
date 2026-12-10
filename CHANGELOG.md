@@ -1,3 +1,13 @@
+## 2.0.0-rc.13.1 - 2026-12-10
+- Card set consolidated to 14 types: `meta`/`googleAds`/`chatgpt` become `touchpoint` + platform, `lead`/`booking` become `conversion` + kind, `need` becomes `trigger`, `tracking` becomes `trackingPoint`. Automatic, idempotent migration with migration backup and a "before-migration" recovery snapshot (`modelRevision: 2`). Schema name/version unchanged.
+- Tracking layer per row: GA4 parameters and key event, GTM trigger and dataLayer example, Meta CAPI and deduplication key, Google Ads conversion action/role/enhanced conversions, consent mode v2 signals, UTM template on touchpoints.
+- New Measurement plan page with setup (IDs, domains, cross-domain, referral exclusions, consent mode), coverage, event table and CSV/Markdown export.
+- Journey health: new measurement category (steps without measurement, lead/booking without event, consent signals, GA4 naming and parameter limit, CAPI deduplication, enhanced conversions, cross-domain, referral exclusion, consent mode), one-click fixes and Add to backlog.
+- New views: journey map (swimlanes + emotion curve), customer experience panel, funnel simulation, personas, opportunity backlog (ICE).
+- Get started checklist, starter templates, seven built-in templates with a planned measurement layer, grouped sidebar with badges, reorganised inspector, full Danish translation and a locale completeness test.
+- Fixes: Save as template saved no steps; channel and primary CTA not editable; offline notice could cover the inspector; external images loaded automatically (now click-to-load without referrer; print uses only stored images).
+- Repository: release notes moved to docs/releases, upload/patch files and unused root styles.css removed, package-lock.json and .gitignore added.
+
 ## 2.0.0-rc.13 - 2026-12-10
 - Funnel spectrum design: stage colours as identity (brand mark, canvas bands, component accents, exports), new journey card with stage spectrum, Master View rows with spectrum.
 - Bundled Bricolage Grotesque (headings) and Instrument Sans (UI) via Fontsource, precached by the PWA; minimum 11 px text outside the canvas; sentence case labels; sentence case stage names (Discovery, Consideration, Action, Lifecycle / Opdagelse, Overvejelse, Handling, Fastholdelse).

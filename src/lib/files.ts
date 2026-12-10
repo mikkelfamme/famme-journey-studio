@@ -19,7 +19,7 @@ export interface StudioImportPreview {
   migrationReport?: LegacyMigrationReport;
 }
 
-function downloadText(text: string, filename: string, type = 'application/json') {
+export function downloadText(text: string, filename: string, type = 'application/json') {
   const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

@@ -33,10 +33,10 @@ export function JourneyPrintSheet({ journey }: { journey: Journey }) {
             <div className="print-detail-card-head"><strong>{node.data.label}</strong><span>{nodeType(node.data.type)} · {stage(node.data.stage)}</span></div>
             {node.data.description && <p>{node.data.description}</p>}
             {url && <div className="print-detail-line"><b>URL</b><span>{url}</span></div>}
-            {node.data.tracking.length > 0 && <div className="print-detail-line"><b>{t('viewer.tracking')}</b><span>{node.data.tracking.map(item => `${item.platform}: ${item.event || 'Signal'} (${item.status})`).join(' · ')}</span></div>}
+            {node.data.tracking.length > 0 && <div className="print-detail-line"><b>{t('viewer.tracking')}</b><span>{node.data.tracking.map(item => `${item.platform}: ${item.event || t('tracking.unnamed')} (${t(`trackingStatus.${item.status}`)})`).join(' · ')}</span></div>}
             {node.data.creatives.length > 0 && <>
               <div className="print-detail-line"><b>{t('viewer.creatives')}</b><span>{node.data.creatives.map(item => `${item.name || 'Creative'}${item.format ? ` [${item.format}]` : ''}`).join(' · ')}</span></div>
-              {node.data.creatives.some(item => item.imageDataUrl || item.imageUrl) && <div className="print-creative-thumbs">{node.data.creatives.filter(item => item.imageDataUrl || item.imageUrl).slice(0, 3).map(item => <figure key={item.id}><img src={item.imageDataUrl || item.imageUrl} alt={item.name || 'Creative preview'}/><figcaption>{item.name || 'Creative'}</figcaption></figure>)}</div>}
+              {node.data.creatives.some(item => item.imageDataUrl) && <div className="print-creative-thumbs">{node.data.creatives.filter(item => item.imageDataUrl).slice(0, 3).map(item => <figure key={item.id}><img src={item.imageDataUrl} alt={item.name || 'Creative preview'}/><figcaption>{item.name || 'Creative'}</figcaption></figure>)}</div>}
             </>}
           </article>;
         })}

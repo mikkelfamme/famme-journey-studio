@@ -1,6 +1,6 @@
 import { openDB } from 'idb';
 import type { Workspace } from '../types/domain';
-import { normalizeWorkspace } from './migrate';
+import { CURRENT_MODEL_REVISION, normalizeWorkspace, workspaceModelRevision } from './migrate';
 import { recoveryKeysToDelete, shouldCreateAutosaveSnapshot, type RecoveryReason } from './recoveryPolicy';
 
 const DB_NAME = 'famme-journey-studio';
@@ -28,9 +28,12 @@ export async function loadWorkspace(): Promise<Workspace | null> {
   const db = await dbPromise;
   const raw = (await db.get(WORKSPACE_STORE, KEY)) as Workspace | undefined;
   if (!raw) return null;
-  if (raw.schema !== 'famme-journey-studio-workspace-v2' || raw.version !== '2.0') {
+  // Keep an untouched copy before any migration, including the RC13.1 card-set migration.
+  if (raw.schema !== 'famme-journey-studio-workspace-v2' || raw.version !== '2.0' || workspaceModelRevision(raw) < CURRENT_MODEL_REVISION) {
     const backupKey = `${Date.now()}-${raw.id || 'workspace'}`;
     await db.put(MIGRATION_STORE, { createdAt: new Date().toISOString(), workspace: structuredClone(raw) }, backupKey);
+    // Also visible (and downloadable as the original file) under Settings › Recovery.
+    if (workspaceModelRevision(raw) < CURRENT_MODEL_REVISION) await addRecoverySnapshot(raw, 'before-migration');
   }
   return normalizeWorkspace(raw);
 }

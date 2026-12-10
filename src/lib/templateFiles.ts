@@ -1,6 +1,7 @@
 import type { Journey, JourneyTemplate, WorkspaceScope } from '../types/domain';
 import { makeId } from './ids';
 import { normalizeJourneyEdgeHandles } from './flowHandles';
+import { normalizeTemplate } from './migrate';
 
 export const TEMPLATE_FILE_SCHEMA = 'journey-studio-template-v1' as const;
 
@@ -88,9 +89,10 @@ export function parseJourneyTemplateData(raw: unknown): JourneyTemplate {
     }
   }
 
-  return {
+  return normalizeTemplate({
     ...structuredClone(template),
     id: makeId('template'),
+    systemKey: undefined,
     system: false,
     version: template.version || '1.0.0',
     tags: Array.isArray(template.tags) ? template.tags : [],
@@ -102,7 +104,7 @@ export function parseJourneyTemplateData(raw: unknown): JourneyTemplate {
       structuredClone(template.nodes).map(node => ({ ...node, selected: false })),
       structuredClone(template.edges).map(edge => ({ ...edge, selected: false }))
     )
-  };
+  });
 }
 
 export async function parseJourneyTemplateFile(file: File): Promise<JourneyTemplate> {

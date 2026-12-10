@@ -14,16 +14,14 @@ function text(x:number,y:number,value:string,size:number,weight:number,fill:stri
   return `<text x="${num(x)}" y="${num(y)}" font-size="${size}" font-weight="${weight}" fill="${fill}" ${extra}>${esc(value)}</text>`;
 }
 function iconMarkup(type:JourneyNode['data']['type']) {
-  if(type==='trackingPoint'||type==='tracking')return '<path d="M3 16V4 M3 16H17 M7 12V8 M11 12V5 M15 12V9"/>';
-  if(type==='conversion'||type==='booking'||type==='lead')return '<circle cx="10" cy="10" r="7"/><path d="m6 10 3 3 5-6"/>';
-  if(type==='meta')return '<path d="m3 8 11-4v12L3 12z M6 13l2 4 M17 8v4"/>';
-  if(type==='googleAds')return '<circle cx="8" cy="8" r="5"/><path d="m12 12 5 5"/>';
-  if(type==='chatgpt')return '<rect x="3" y="5" width="14" height="12" rx="3"/><path d="M10 5V2 M6 10h1 M13 10h1 M7 14h6"/>';
+  if(type==='trackingPoint')return '<path d="M3 16V4 M3 16H17 M7 12V8 M11 12V5 M15 12V9"/>';
+  if(type==='conversion')return '<circle cx="10" cy="10" r="7"/><path d="m6 10 3 3 5-6"/>';
+  if(type==='touchpoint')return '<path d="m3 8 11-4v12L3 12z M6 13l2 4 M17 8v4"/>';
   if(type==='shopCheckout')return '<path d="M2 3h3l2 10h8l2-7H6"/><circle cx="8" cy="16" r="1"/><circle cx="14" cy="16" r="1"/>';
   if(type==='crm')return '<rect x="2" y="4" width="16" height="12" rx="2"/><path d="m3 6 7 6 7-6"/>';
   if(type==='trigger')return '<path d="m11 2-7 9h6l-1 7 7-10h-6z"/>';
   if(type==='decision')return '<path d="M10 18V10 M10 10 4 4 M10 10l6-6 M4 8V4h4 M12 4h4v4"/>';
-  if(type==='need'||type==='audienceSegment')return '<circle cx="10" cy="6" r="3"/><path d="M4 17v-2a6 6 0 0 1 12 0v2"/>';
+  if(type==='audienceSegment')return '<circle cx="10" cy="6" r="3"/><path d="M4 17v-2a6 6 0 0 1 12 0v2"/>';
   return '<rect x="4" y="2" width="12" height="16" rx="2"/><path d="M7 7h6 M7 10h6 M7 13h4"/>';
 }
 function nodeSvg(node:JourneyNode,language:AppLanguage) {
@@ -37,7 +35,7 @@ function nodeSvg(node:JourneyNode,language:AppLanguage) {
   }
   const stage=STAGE_DESIGN[d.stage]??STAGE_DESIGN.middle;
   const stageName=tr(language,`stage.${d.stage}`,d.stage).toUpperCase();
-  const tag=tr(language,`node.${d.type}`,d.type).toUpperCase();
+  const tag=(d.type==='touchpoint'&&d.platform?d.platform:tr(language,`node.${d.type}`,d.type)).toUpperCase();
   const title=wrapDiagramText(d.label,Math.floor((w-66)/7.6),3);
   const signals=[d.tracking.length?`${d.tracking.length} tracking`:'',d.creatives.length?`${d.creatives.length} creative`:'',d.annotations.filter(a=>a.kind==='todo'&&!a.done).length?`${d.annotations.filter(a=>a.kind==='todo'&&!a.done).length} TODO`:'',d.componentId?'LIB':''].filter(Boolean).join(' · ');
   const baseY=50, titleBottom=baseY+(title.length-1)*17;

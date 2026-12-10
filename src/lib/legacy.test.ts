@@ -29,7 +29,8 @@ describe('legacy workspace migration', () => {
     expect(workspace.journeys).toHaveLength(1);
     const journey = workspace.journeys[0];
     expect(journey.status).toBe('active');
-    expect(journey.nodes[1].data.type).toBe('googleAds');
+    expect(journey.nodes[1].data.type).toBe('touchpoint');
+    expect(journey.nodes[1].data.platform).toBe('Google Ads');
     expect(journey.nodes[2].data.tracking[0].event).toBe('purchase');
     expect(journey.nodes[1].data.creatives[0].name).toBe('Ad V1');
   });

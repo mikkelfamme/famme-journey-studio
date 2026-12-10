@@ -2,7 +2,7 @@ import type { ComponentDefinition, Journey, JourneyNodeData, JourneyTemplate, Wo
 import { defaultMetricDictionary } from './performance';
 import { makeId } from './ids';
 import { systemTemplates } from './templates';
-import { normalizeWorkspace } from './migrate';
+import { defaultMeasurementSettings, normalizeWorkspace } from './migrate';
 
 const now = () => new Date().toISOString();
 
@@ -26,6 +26,9 @@ export function createWorkspace(input: { name: string; organization: string; sco
     metricDictionary: defaultMetricDictionary(),
     mappingOverrides: [],
     actualPathSnapshots: [],
+    personas: [],
+    backlog: [],
+    measurement: defaultMeasurementSettings(),
     settings: { defaultView: 'journeys', showMiniMap: true, snapToGrid: true, keyboardShortcuts: true, showPerformanceOverlay: true, freshnessThresholdHours: 48, onboardingComplete: false, demoWorkspace: false, language: 'en' }
   });
 }

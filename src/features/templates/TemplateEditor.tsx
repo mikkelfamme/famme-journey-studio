@@ -69,9 +69,9 @@ export function TemplateEditor({ template, onClose }: { template: JourneyTemplat
   }), []);
   const onSelectionChange = useCallback((params: OnSelectionChangeParams) => { setSelectedIds(params.nodes.map(node => node.id)); setSelectedEdgeId(params.edges[0]?.id ?? null); }, []);
 
-  function addNode(type: JourneyNodeType, label: string, stage: FunnelStage) {
+  function addNode(type: JourneyNodeType, label: string, stage: FunnelStage, extra: Partial<JourneyNodeData> = {}) {
     const count = draft.nodes.filter(node => node.data.stage === stage).length;
-    setDraft(current => ({ ...current, nodes: [...current.nodes, { id:makeId('node'), type:'journey', position:(draft.layoutOrientation ?? 'horizontal') === 'vertical' ? { x:120+count*322, y:STAGE_NODE_Y[stage] } : { x:STAGE_NODE_X[stage], y:120+count*135 }, data:{ label,type,stage,description:'',tracking:[],creatives:[],annotations:[] } }] }));
+    setDraft(current => ({ ...current, nodes: [...current.nodes, { id:makeId('node'), type:'journey', position:(draft.layoutOrientation ?? 'horizontal') === 'vertical' ? { x:120+count*322, y:STAGE_NODE_Y[stage] } : { x:STAGE_NODE_X[stage], y:120+count*135 }, data:{ ...extra, label,type,stage,description:'',tracking:[],creatives:[],annotations:[] } }] }));
   }
   function addComponent(component: ComponentDefinition) {
     const stage = component.nodeData.stage;

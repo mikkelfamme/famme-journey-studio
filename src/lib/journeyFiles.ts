@@ -1,6 +1,7 @@
 import type { Journey } from '../types/domain';
 import { makeId } from './ids';
 import { normalizeJourneyEdgeHandles } from './flowHandles';
+import { normalizeNodeData } from './migrate';
 
 export const JOURNEY_FILE_SCHEMA = 'journey-studio-journey-v1' as const;
 
@@ -53,7 +54,7 @@ export function parseJourneyData(raw: unknown): Journey {
   const nodes = structuredClone(journey.nodes).map(node => {
     const id = makeId('node');
     idMap.set(node.id, id);
-    return { ...node, id, selected: false, data: { ...node.data, runtimePerformance: undefined, runtimeActualCount: undefined, runtimeActions: undefined, runtimeStageMismatch: undefined } };
+    return { ...node, id, selected: false, data: normalizeNodeData(node.data) };
   });
   const rawEdges = structuredClone(journey.edges).map(edge => ({ ...edge, id: makeId('edge'), source: idMap.get(edge.source) ?? edge.source, target: idMap.get(edge.target) ?? edge.target, selected: false }));
   const edges = normalizeJourneyEdgeHandles(nodes, rawEdges);
@@ -67,7 +68,8 @@ export function parseJourneyData(raw: unknown): Journey {
     nodes,
     edges,
     crossJourneyLinks: [],
-    versions: []
+    versions: [],
+    personaIds: []
   };
 }
 

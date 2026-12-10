@@ -3,20 +3,27 @@
 **Visual customer journey architecture, channel planning, measurement design and observed-path analysis.**  
 Designed & developed by **Mikkel Famme**.
 
-> Current release: `2.0.0-rc.13`
+> Current release: `2.0.0-rc.13.1`
+
+### RC13.1 highlights
+- Measurement plan per step and across journeys: GA4, GTM/dataLayer, Meta Pixel + Conversions API, Google Ads incl. enhanced conversions, UTM and consent mode v2, exported as CSV or Markdown
+- Journey health finds measurement gaps, consent gaps and cross-domain / referral problems, with one-click fixes and a backlog
+- Journey map with swimlanes and emotion curve, funnel simulation, personas linked to journeys
+- A clearer card set (one Channel touchpoint card with a platform); saved journeys are migrated automatically with a backup first
+- See [RC13.1-NOTES.md](docs/releases/RC13.1-NOTES.md)
 
 ### RC13 highlights
 - Funnel spectrum design: stage colours as the visual identity, journey cards show their stage spectrum
 - Bundled offline fonts, legible type scale and sentence case labels
 - Built-in templates and the demo no longer overlap cards or misplace stages
 - Leaner screens with duplicate buttons and cards removed
-- See [RC13-NOTES.md](RC13-NOTES.md)
+- See [RC13-NOTES.md](docs/releases/RC13-NOTES.md)
 
 ### RC12.16 highlights
 - Unsaved editor work is protected against tab close, navigation, import and app update
 - Recovery snapshots now cover a real working period and are always taken before import, restore and reset
 - Persistent-storage request with status in Settings, plus a warning when another tab saves the same workspace
-- See [RC12.16-NOTES.md](RC12.16-NOTES.md) for validation and limitations
+- See [RC12.16-NOTES.md](docs/releases/RC12.16-NOTES.md) for validation and limitations
 
 ### RC12.15 highlights
 - Editorial stage bands, readable node cards, compact tracking points and consistent visual tokens
@@ -24,7 +31,7 @@ Designed & developed by **Mikkel Famme**.
 - Rounded right-angle routes, crossing bridges and separated labels where space permits
 - SVG, PNG and print use the same static diagram renderer and preserve saved ports
 - Existing workspace and portable file schemas are unchanged
-- See [RC12.15-NOTES.md](RC12.15-NOTES.md) for validation and limitations
+- See [RC12.15-NOTES.md](docs/releases/RC12.15-NOTES.md) for validation and limitations
 
 ### RC12.14 highlight
 - Every connection point on every component can both send and receive arrows
