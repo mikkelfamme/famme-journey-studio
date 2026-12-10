@@ -1,8 +1,10 @@
-# Release manifest — 2.0.0-rc.12.16
+# Release manifest — 2.0.0-rc.13
 
-Source baseline: Journey Studio by Famme 2.0.0-rc.12.15 on GitHub (commit b497a50).
+Source baseline: Journey Studio by Famme 2.0.0-rc.12.15 on GitHub (commit b497a50), plus RC12.16.
 
-Primary changes: protection of unsaved editor drafts; spaced recovery snapshots with safety snapshots before import, restore and reset; serialized saves; persistent-storage request; changed-in-another-tab warning; settings styling fixes. See RC12.16-NOTES.md for validation, limitations and installation.
+RC13 changes: funnel spectrum design layer, bundled fonts, template layout fix, removal of duplicate controls. See RC13-NOTES.md.
+
+RC12.16 changes: protection of unsaved editor drafts; spaced recovery snapshots with safety snapshots before import, restore and reset; serialized saves; persistent-storage request; changed-in-another-tab warning; settings styling fixes. See RC12.16-NOTES.md for validation, limitations and installation.
 
 Schemas preserved:
 - famme-journey-studio-workspace-v2

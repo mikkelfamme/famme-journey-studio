@@ -1,3 +1,13 @@
+## 2.0.0-rc.13 - 2026-12-10
+- Funnel spectrum design: stage colours as identity (brand mark, canvas bands, component accents, exports), new journey card with stage spectrum, Master View rows with spectrum.
+- Bundled Bricolage Grotesque (headings) and Instrument Sans (UI) via Fontsource, precached by the PWA; minimum 11 px text outside the canvas; sentence case labels; sentence case stage names (Discovery, Consideration, Action, Lifecycle / Opdagelse, Overvejelse, Handling, Fastholdelse).
+- Built-in templates are laid out with the Tidy algorithm, so the demo and journeys created from templates have no overlapping cards or stage mismatches (new test).
+- Removed duplicates: top bar New journey on Journeys, share/duplicate icon buttons on journey cards (still in the card menu), Standard backup and Legacy migration cards on Share. About & Updates moved from the main navigation to the sidebar footer.
+- Master View: explainer collapsed, Journeys/Active tiles replaced by one line. Insights: the data guide starts collapsed once data exists.
+- Fixed missing journeys.blankOption / journeys.blankName translations; Create button renamed Create journey.
+- Ready offline notice closes after six seconds.
+- No schema or portable file format changes.
+
 ## 2.0.0-rc.12.16 - 2026-12-10
 - Protects unsaved journey and template editor drafts against tab close/reload, command palette navigation, workspace import and app update.
 - Adds an unsaved-changes indicator and close confirmation to the template editor.

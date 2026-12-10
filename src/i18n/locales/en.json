@@ -17,7 +17,7 @@
   "save.local": "Local",
   "journeys.title": "Customer journeys",
   "journeys.subtitle": "One data model. Multiple views. Build the planned path and measurement logic together.",
-  "journeys.createTemplate": "Create from template",
+  "journeys.createTemplate": "Create journey",
   "journeys.emptyTitle": "No journeys yet",
   "journeys.emptyText": "Start from a generic template. The result is an independent journey you can customize.",
   "journeys.createFirst": "Create first journey",
@@ -66,10 +66,10 @@
   "stage.middle": "Middle",
   "stage.bottom": "Bottom",
   "stage.lifecycle": "Lifecycle",
-  "stage.topLong": "TOP · DISCOVERY",
-  "stage.middleLong": "MIDDLE · CONSIDERATION",
-  "stage.bottomLong": "BOTTOM · ACTION",
-  "stage.lifecycleLong": "LIFECYCLE",
+  "stage.topLong": "Discovery",
+  "stage.middleLong": "Consideration",
+  "stage.bottomLong": "Action",
+  "stage.lifecycleLong": "Lifecycle",
   "palette.add": "Add to journey",
   "palette.components": "Components",
   "palette.search": "Search components…",
@@ -371,5 +371,8 @@
   "storage.notPersistedTitle": "Local storage is not protected",
   "storage.notPersistedText": "The browser may remove local data when disk space is low or the app has not been used for a while (Safari after about seven days). Export a .fjs backup regularly.",
   "storage.unknownText": "This browser does not report whether local data is protected. Export a .fjs backup regularly.",
-  "storage.request": "Ask the browser to protect data"
+  "storage.request": "Ask the browser to protect data",
+  "journeys.blankOption": "Blank journey",
+  "journeys.blankName": "New customer journey",
+  "journeys.trackingPoints": "tracking points"
 }

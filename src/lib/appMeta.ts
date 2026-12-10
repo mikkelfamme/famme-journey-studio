@@ -1,11 +1,23 @@
 export const APP_NAME = 'Journey Studio by Famme';
 export const APP_SHORT_NAME = 'Journey Studio';
-export const APP_VERSION = '2.0.0-rc.12.16';
+export const APP_VERSION = '2.0.0-rc.13';
 export const APP_AUTHOR = 'Mikkel Famme';
 export const APP_BRAND = 'BY FAMME';
 export const APP_RELEASE_DATE = '2026-12-10';
 
 export const APP_RELEASE_NOTES = [
+  {
+    version: '2.0.0-rc.13',
+    title: 'Funnel spectrum design and a leaner workspace',
+    items: [
+      'New visual identity built on the four funnel stages: stage colours in the brand mark, on the canvas stage bands, on component accents and in exports.',
+      'Every journey card shows its stage spectrum: how its components are spread across discovery, consideration, action and lifecycle.',
+      'Bundled Bricolage Grotesque and Instrument Sans fonts (cached for offline use), a legible type scale with no text below 11 px outside the canvas, and sentence case instead of all-caps labels.',
+      'Built-in templates, the demo and new journeys created from templates no longer overlap cards or place them in the wrong stage column.',
+      'Leaner screens: one way to create a journey, fewer duplicate buttons on cards, About moved to the sidebar footer, Master View and Insights guides collapse, and duplicate export cards removed from Share.',
+      'Fixed a missing translation key on the Journeys page; the Ready offline notice now closes itself.'
+    ]
+  },
   {
     version: '2.0.0-rc.12.16',
     title: 'Data safety for local work',

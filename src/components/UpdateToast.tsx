@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { CheckCircle2, DownloadCloud, Loader2, X } from 'lucide-react';
 import { APP_VERSION } from '../lib/appMeta';
 import { useAppUpdate } from '../lib/useAppUpdate';
@@ -5,6 +6,12 @@ import { confirmDiscardUnsaved } from '../lib/unsavedGuard';
 
 export function UpdateToast() {
   const { updateAvailable, offlineReady, updating, applyUpdate, dismissOfflineReady } = useAppUpdate();
+  // "Ready offline" is informational only, so it closes itself instead of covering content.
+  useEffect(() => {
+    if (!offlineReady || updateAvailable) return;
+    const timer = window.setTimeout(dismissOfflineReady, 6000);
+    return () => window.clearTimeout(timer);
+  }, [offlineReady, updateAvailable, dismissOfflineReady]);
   if (!updateAvailable && !offlineReady) return null;
 
   if (updateAvailable) {

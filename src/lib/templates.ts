@@ -1,5 +1,6 @@
 import type { JourneyEdge, JourneyNode, JourneyTemplate, JourneyNodeType, FunnelStage, WorkspaceScope } from '../types/domain';
 import { makeId } from './ids';
+import { compactStageLayout } from './layout';
 
 const now = () => new Date().toISOString();
 
@@ -36,9 +37,21 @@ function template(name: string, description: string, category: string, scope: Wo
     author: 'Journey Studio by Famme',
     createdAt: timestamp,
     updatedAt: timestamp,
-    nodes,
-    edges: connect(nodes)
+    ...tidyTemplateGeometry(nodes, connect(nodes))
   };
+}
+
+/**
+ * Places built-in template nodes in their own funnel stage columns without overlaps,
+ * the same result as pressing Tidy. Before RC13 built-in templates were laid out on a
+ * diagonal that overlapped cards and put several of them in the wrong stage column.
+ */
+function tidyTemplateGeometry(nodes: JourneyNode[], edges: JourneyEdge[]): { nodes: JourneyNode[]; edges: JourneyEdge[] } {
+  const laid = compactStageLayout({
+    id: 'template-layout', name: '', description: '', audience: '', product: '', scope: 'B2C', status: 'draft', primaryConversion: '', owner: '',
+    createdAt: '', updatedAt: '', layoutOrientation: 'horizontal', nodes, edges, planInputs: {}, crossJourneyLinks: [], annotations: [], versions: []
+  });
+  return { nodes: laid.nodes, edges: laid.edges };
 }
 
 export function createBlankTemplate(input: { name: string; description: string; category: string; scope: WorkspaceScope; version?: string; tags?: string[]; author?: string }): JourneyTemplate {

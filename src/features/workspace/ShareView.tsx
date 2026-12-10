@@ -43,18 +43,7 @@ export function ShareView() {
         <select value={journeyId} onChange={event=>setJourneyId(event.target.value)}><option value="">{t('share.chooseJourney')}</option>{workspace.journeys.map(journey=><option key={journey.id} value={journey.id}>{journey.name}</option>)}</select>
         <button className="button primary" disabled={!journeyId} onClick={()=>{const journey=workspace.journeys.find(item=>item.id===journeyId);if(journey)downloadJourney(journey);}}><Share2 size={16}/> {t('share.exportJourney')}</button>
       </article>
-      <article className="share-card">
-        <div className="share-icon"><Download size={20}/></div>
-        <h3>{t('share.backup')}</h3>
-        <p>The regular <code>.fjs</code> export is your editable backup and transfer format. It remains JSON under the hood and is versioned independently of the app.</p>
-        <button className="button" onClick={()=>downloadWorkspace(workspace)}><Download size={16}/> Export .fjs backup</button>
-      </article>
-      <article className="share-card">
-        <div className="share-icon"><FileArchive size={20}/></div>
-        <h3>{t('share.legacy')}</h3>
-        <p>The importer recognizes the previous single-file Journey Studio workspace structure and converts nodes, edges, tracking, creatives and cross-journey links into the 2.0 model.</p>
-        <div className="migration-note"><strong>No manual conversion required.</strong><span>Use Import data from the top bar or Settings and choose the old JSON backup.</span></div>
-      </article>
+      {/* Standard backup and legacy migration cards removed in RC13: the backup is the same file as Share full workspace and Export .fjs in the top bar, and legacy files are recognised automatically by Import data. */}
     </div>
   </section>;
 }

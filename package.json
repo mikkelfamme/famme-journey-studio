@@ -1,7 +1,7 @@
 {
   "name": "journey-studio-by-famme",
   "private": true,
-  "version": "2.0.0-rc.12.16",
+  "version": "2.0.0-rc.13",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,8 @@
     "check:release": "npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
     "@xyflow/react": "^12.8.4",
     "idb": "^8.0.3",
     "lucide-react": "^0.468.0",

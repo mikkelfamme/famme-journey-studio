@@ -3,7 +3,14 @@
 **Visual customer journey architecture, channel planning, measurement design and observed-path analysis.**  
 Designed & developed by **Mikkel Famme**.
 
-> Current release: `2.0.0-rc.12.16`
+> Current release: `2.0.0-rc.13`
+
+### RC13 highlights
+- Funnel spectrum design: stage colours as the visual identity, journey cards show their stage spectrum
+- Bundled offline fonts, legible type scale and sentence case labels
+- Built-in templates and the demo no longer overlap cards or misplace stages
+- Leaner screens with duplicate buttons and cards removed
+- See [RC13-NOTES.md](RC13-NOTES.md)
 
 ### RC12.16 highlights
 - Unsaved editor work is protected against tab close, navigation, import and app update

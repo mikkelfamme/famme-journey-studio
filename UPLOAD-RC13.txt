@@ -1,0 +1,16 @@
+RC13 - FUNNEL SPECTRUM DESIGN
+
+Built on RC12.16 as it is on GitHub (commit 3c629bb).
+Upload the contents of this ZIP to the root of the GitHub repository and overwrite matching files.
+Also delete rc12.16.patch from the repository root: it was a helper file in the RC12.16 ZIP, not part of the app.
+
+Suggested commit:
+RC13: funnel spectrum design and leaner screens
+
+package.json has two new dependencies (Fontsource fonts); GitHub Actions installs them automatically.
+
+After GitHub Actions is green, test:
+1. Reload the Pages app and accept the update.
+2. Journeys: cards show the coloured stage spectrum.
+3. Open a journey: stage bands are coloured; nothing says Unsaved until you edit.
+4. Start a new demo workspace (in a private window, so your own data is untouched): cards no longer overlap.

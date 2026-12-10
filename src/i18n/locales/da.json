@@ -17,7 +17,7 @@
   "save.local": "Lokal",
   "journeys.title": "Kunderejser",
   "journeys.subtitle": "Én datamodel. Flere visninger. Byg den planlagte rejse og målelogikken samlet.",
-  "journeys.createTemplate": "Opret fra skabelon",
+  "journeys.createTemplate": "Opret kunderejse",
   "journeys.emptyTitle": "Ingen kunderejser endnu",
   "journeys.emptyText": "Start fra en generisk skabelon. Resultatet er en selvstændig kunderejse, du kan tilpasse.",
   "journeys.createFirst": "Opret første kunderejse",
@@ -66,10 +66,10 @@
   "stage.middle": "Midte",
   "stage.bottom": "Bund",
   "stage.lifecycle": "Lifecycle",
-  "stage.topLong": "TOP · OPDAGELSE",
-  "stage.middleLong": "MIDTE · OVERVEJELSE",
-  "stage.bottomLong": "BUND · HANDLING",
-  "stage.lifecycleLong": "LIFECYCLE",
+  "stage.topLong": "Opdagelse",
+  "stage.middleLong": "Overvejelse",
+  "stage.bottomLong": "Handling",
+  "stage.lifecycleLong": "Fastholdelse",
   "palette.add": "Tilføj til kunderejse",
   "palette.components": "Komponenter",
   "palette.search": "Søg i komponenter…",
@@ -371,5 +371,8 @@
   "storage.notPersistedTitle": "Lokal lagring er ikke beskyttet",
   "storage.notPersistedText": "Browseren kan slette lokale data, når der mangler diskplads, eller appen ikke har været brugt i et stykke tid (Safari efter cirka syv dage). Eksportér en .fjs-backup jævnligt.",
   "storage.unknownText": "Denne browser oplyser ikke, om lokale data er beskyttet. Eksportér en .fjs-backup jævnligt.",
-  "storage.request": "Bed browseren beskytte data"
+  "storage.request": "Bed browseren beskytte data",
+  "journeys.blankOption": "Tom kunderejse",
+  "journeys.blankName": "Ny kunderejse",
+  "journeys.trackingPoints": "trackingpunkter"
 }

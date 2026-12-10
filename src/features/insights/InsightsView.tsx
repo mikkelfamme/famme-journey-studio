@@ -150,6 +150,7 @@ export function InsightsView({ onImport }: { onImport?: () => void }) {
   if (!workspace) return null;
   const isDa = workspace.settings.language === 'da';
   const active = activePerformanceSnapshot(workspace);
+  const hasInsightData = workspace.performanceSnapshots.length > 0 || workspace.actualPathSnapshots.length > 0;
   const compare = comparePerformanceSnapshot(workspace);
   const actual = activeActualSnapshot(workspace);
   const opportunities = detectOpportunities(workspace);
@@ -199,7 +200,9 @@ export function InsightsView({ onImport }: { onImport?: () => void }) {
       </div>
     </div>
 
-    <div className="insights-guide">
+    {/* The data guide is long; once a snapshot exists it starts collapsed so the data comes first. */}
+    <details className="insights-guide" open={!hasInsightData}>
+      <summary>{isDa ? 'Sådan tilføjer du data' : 'How to add data'}</summary>
       <div className="insights-guide-intro"><span className="eyebrow-small">{isDa ? 'DATA → AI → SNAPSHOT → INDSIGT' : 'DATA → AI → SNAPSHOT → INSIGHT'}</span><h3>{isDa ? 'Fra rå data til noget Journey Studio kan læse' : 'From raw data to something Journey Studio can read'}</h3><p>{isDa ? 'Journey Studio importerer ikke rå GA4-, Google Ads-, Meta- eller CRM-filer direkte. Først downloader du en mapping-fil fra Journey Studio. Derefter giver du mapping-filen og dine måledata til din AI, som laver en færdig snapshot-JSON. Det er snapshot-filen — ikke mapping-filen — du importerer tilbage i Journey Studio.' : 'Journey Studio does not import raw GA4, Google Ads, Meta or CRM files directly. First download a mapping file from Journey Studio. Then give the mapping file plus your measurement data to your AI, which creates a finished snapshot JSON. The snapshot file — not the mapping file — is what you import back into Journey Studio.'}</p></div>
       <div className="data-connection-note"><Info size={16}/><div><strong>{isDa ? 'Hvad skal du helt konkret uploade til din AI?' : 'What exactly should you upload to your AI?'}</strong><span>{isDa ? 'Upload 1) den relevante mapping-fil fra Journey Studio og 2) de data, du vil koble på for samme periode. Hvis din AI allerede har adgang til datakilderne via connectors/plugins, kan punkt 2 erstattes af en besked om at bruge de forbundne kilder. Brug derefter den færdige prompt nedenfor.' : 'Upload 1) the relevant mapping file from Journey Studio and 2) the data you want to connect for the same period. If your AI already has access to the sources through connectors/plugins, item 2 can be replaced by an instruction to use those connected sources. Then use the ready-made prompt below.'}</span></div></div>
 
@@ -228,7 +231,7 @@ export function InsightsView({ onImport }: { onImport?: () => void }) {
       <div className="snapshot-import-callout"><div><FileUp size={17}/><div><strong>{isDa ? 'Når AI’en er færdig' : 'When the AI is finished'}</strong><span>{isDa ? 'Download AI’ens JSON-snapshotfil. Du skal ikke importere Performance-map eller Actual-path-map tilbage i Journey Studio; de er kun referencefiler til AI/dataflowet.' : 'Download the JSON snapshot produced by the AI. Do not import the Performance map or Actual-path map back into Journey Studio; they are reference files only for the AI/data flow.'}</span></div></div>{onImport && <button className="button primary" onClick={onImport}><FileUp size={15}/>{isDa ? 'Importér snapshot-data' : 'Import snapshot data'}</button>}</div>
 
       <div className="insights-use-note"><strong>{isDa ? 'Efter importen' : 'After import'}</strong><span>{isDa ? 'Overblik viser datadækning og friskhed. Mapping Center viser Direct/Proxy/Unmapped og lader dig dokumentere mappings. KPI-ordbog giver metric keys en fælles betydning. Planlagt vs. faktisk viser de observerede stier mod dit journey-design.' : 'Overview shows data coverage and freshness. Mapping Center shows Direct/Proxy/Unmapped and lets you document mappings. KPI Dictionary gives metric keys shared meaning. Planned vs Actual compares observed paths with your journey design.'}</span></div>
-    </div>
+    </details>
 
     <div className="subnav-tabs">
       <button className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}>{t('insights.overview')}</button>

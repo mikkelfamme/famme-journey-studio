@@ -4,24 +4,24 @@ import type { FunnelStage, JourneyNodeType, NodeBackgroundTone } from '../types/
 // Keep the app offline: native system fonts, no remote font or icon requests.
 export const DIAGRAM = {
   paper: '#f8fafc', ink: '#172438', muted: '#4b5c70', line: '#65778b',
-  rule: '#d1dbe5', accent: '#4055c7', radius: 8, labelGap: 8,
+  rule: '#d1dbe5', accent: '#5b47e0', radius: 8, labelGap: 8,
   font: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif'
 } as const;
 export const STAGE_DESIGN: Record<FunnelStage, { fill: string; ink: string; number: string }> = {
-  top: { fill: '#f1f3fc', ink: '#4657a9', number: '01' },
-  middle: { fill: '#eff5f8', ink: '#416678', number: '02' },
-  bottom: { fill: '#edf6f1', ink: '#28654e', number: '03' },
-  lifecycle: { fill: '#faf5ea', ink: '#795b24', number: '04' }
+  top: { fill: '#f4f1ff', ink: '#5a3fe0', number: '01' },
+  middle: { fill: '#ecf6fc', ink: '#1d6f9f', number: '02' },
+  bottom: { fill: '#eaf7f1', ink: '#13724f', number: '03' },
+  lifecycle: { fill: '#fdf5e6', ink: '#9a6206', number: '04' }
 };
 export const NODE_FILL: Record<NodeBackgroundTone, string> = {
   white: '#ffffff', green: '#edf8f2', yellow: '#fff8dc', red: '#fff0ef', blue: '#eef4ff', gray: '#f1f3f5'
 };
 export function nodeAccent(type: JourneyNodeType): string {
-  if (['conversion','lead','booking'].includes(type)) return '#28775b';
-  if (['meta','googleAds','chatgpt'].includes(type)) return '#4959b4';
-  if (['landingPage','shopCheckout','physicalVisit','cta','tracking','trackingPoint'].includes(type)) return '#356c7d';
-  if (['exclusion','crm','note'].includes(type)) return '#896523';
-  return '#63758a';
+  if (['conversion','lead','booking'].includes(type)) return '#13724f';
+  if (['meta','googleAds','chatgpt'].includes(type)) return '#5a3fe0';
+  if (['landingPage','shopCheckout','physicalVisit','cta','tracking','trackingPoint'].includes(type)) return '#1d6f9f';
+  if (['exclusion','crm','note'].includes(type)) return '#9a6206';
+  return '#5e6a82';
 }
 
 // Approximate text width conservatively in the SVG renderer and the label

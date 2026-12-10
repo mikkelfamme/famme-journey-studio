@@ -1,4 +1,5 @@
-import { BarChart3, Boxes, FileText, GitBranch, LayoutDashboard, Settings, Share2, Sparkles, Waypoints } from 'lucide-react';
+import { BarChart3, Boxes, GitBranch, LayoutDashboard, Settings, Share2, Waypoints } from 'lucide-react';
+import { SpectrumMark } from './StageSpectrum';
 import { APP_VERSION } from '../lib/appMeta';
 import { useI18n } from '../i18n';
 
@@ -11,8 +12,7 @@ const items: Array<{ id: AppView; key: string; icon: typeof GitBranch }> = [
   { id: 'templates', key: 'nav.templates', icon: Waypoints },
   { id: 'components', key: 'nav.components', icon: Boxes },
   { id: 'share', key: 'nav.share', icon: Share2 },
-  { id: 'settings', key: 'nav.settings', icon: Settings },
-  { id: 'about', key: 'nav.about', icon: FileText }
+  { id: 'settings', key: 'nav.settings', icon: Settings }
 ];
 
 export function Sidebar({ view, onView }: { view: AppView; onView: (view: AppView) => void }) {
@@ -20,7 +20,7 @@ export function Sidebar({ view, onView }: { view: AppView; onView: (view: AppVie
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand-mark">JS</div>
+        <div className="brand-mark"><SpectrumMark/></div>
         <div>
           <div className="brand-title">Journey Studio</div>
           <div className="brand-subtitle">by Famme</div>
@@ -37,10 +37,11 @@ export function Sidebar({ view, onView }: { view: AppView; onView: (view: AppVie
           );
         })}
       </nav>
-      <div className="sidebar-foot">
-        <Sparkles size={14} />
-        <span>{APP_VERSION}</span>
-      </div>
+      {/* About & updates moved here from the main navigation: it is reference, not daily work. */}
+      <button className={`sidebar-foot ${view === 'about' ? 'active' : ''}`} onClick={() => onView('about')} aria-current={view === 'about' ? 'page' : undefined} title={t('nav.about')}>
+        <span className="sidebar-foot-label">{t('nav.about')}</span>
+        <span className="sidebar-foot-version">{APP_VERSION}</span>
+      </button>
     </aside>
   );
 }
