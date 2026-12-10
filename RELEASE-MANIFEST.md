@@ -1,8 +1,8 @@
-# Release manifest — 2.0.0-rc.12.15
+# Release manifest — 2.0.0-rc.12.16
 
-Source baseline: supplied Journey Studio by Famme 2.0.0-rc.12.14 GitHub-ready archive.
+Source baseline: Journey Studio by Famme 2.0.0-rc.12.15 on GitHub (commit b497a50).
 
-Primary changes: editorial diagram styling; unified route planner; common image/print renderer; distinct automatic port allocation. See RC12.15-NOTES.md for validation, limitations and installation.
+Primary changes: protection of unsaved editor drafts; spaced recovery snapshots with safety snapshots before import, restore and reset; serialized saves; persistent-storage request; changed-in-another-tab warning; settings styling fixes. See RC12.16-NOTES.md for validation, limitations and installation.
 
 Schemas preserved:
 - famme-journey-studio-workspace-v2

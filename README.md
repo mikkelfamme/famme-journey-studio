@@ -3,7 +3,13 @@
 **Visual customer journey architecture, channel planning, measurement design and observed-path analysis.**  
 Designed & developed by **Mikkel Famme**.
 
-> Current release: `2.0.0-rc.12.15`
+> Current release: `2.0.0-rc.12.16`
+
+### RC12.16 highlights
+- Unsaved editor work is protected against tab close, navigation, import and app update
+- Recovery snapshots now cover a real working period and are always taken before import, restore and reset
+- Persistent-storage request with status in Settings, plus a warning when another tab saves the same workspace
+- See [RC12.16-NOTES.md](RC12.16-NOTES.md) for validation and limitations
 
 ### RC12.15 highlights
 - Editorial stage bands, readable node cards, compact tracking points and consistent visual tokens

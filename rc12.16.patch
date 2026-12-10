@@ -1,0 +1,844 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 18cbda5..15bc439 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,12 @@
++## 2.0.0-rc.12.16 - 2026-12-10
++- Protects unsaved journey and template editor drafts against tab close/reload, command palette navigation, workspace import and app update.
++- Adds an unsaved-changes indicator and close confirmation to the template editor.
++- Spaces recovery snapshots (at most one per five minutes, 12 kept) and always snapshots before import, restore and clearing local data.
++- Serializes local saves so autosave and save-on-hide cannot interleave.
++- Requests persistent browser storage and shows the protection status in Settings.
++- Warns when another tab saved the same workspace.
++- No schema or portable file format changes.
++
+ ## 2.0.0-rc.12.15 - 2026-12-03
+ - Editorial design refresh based on Diagram Design principles and the existing Journey Studio identity.
+ - Introduces shared diagram geometry and a unified localized SVG/PNG/Print renderer.
+diff --git a/RC12.16-NOTES.md b/RC12.16-NOTES.md
+new file mode 100644
+index 0000000..3981bb9
+--- /dev/null
++++ b/RC12.16-NOTES.md
+@@ -0,0 +1,30 @@
++# RC12.16 — Data safety for local work
++
++Built from the RC12.15 source on GitHub (commit b497a50). Journey Studio is local-first, so the browser is the only copy of a workspace until the user exports it. This release closes the ways work could be lost without warning. No schema, portable file format or dependency changes.
++
++## Unsaved editor changes
++- The journey and template editors keep edits in a draft until Save. Previously the command palette (Go to…, Open journey, Edit template, Close), a workspace import, the Update now button and closing or reloading the tab discarded that draft without asking. All of these now ask first, through one shared guard (`src/lib/unsavedGuard.ts`). Closing or reloading the tab uses the browser's native "leave site?" prompt.
++- Fixed: a freshly opened journey was marked Unsaved because XYFlow's size measurements on mount were recorded in undo history. Measurement changes are now transient like selection, so Unsaved means a real edit and the first undo step is a real edit.
++- The template editor now shows Unsaved / Saved locally and asks before closing with unsaved changes. Only real edits count (selection and measured sizes are ignored).
++
++## Recovery snapshots
++- Before: a snapshot was written on every autosave (about every 450 ms while editing) and only five were kept, so the oldest restorable state was typically a few seconds old.
++- Now: at most one autosave snapshot per five minutes, 12 kept, so the list covers roughly the last hour of active work. A snapshot is always written before a workspace import replaces the workspace, before restoring a snapshot and before clearing local data. Settings labels these special snapshots.
++- Crash recovery skips "before restore" snapshots, so it does not restore the state that just crashed.
++- Saves are serialized, so autosave and save-on-hide cannot interleave.
++
++## Browser storage and multiple tabs
++- Journey Studio calls `navigator.storage.persist()` once a workspace exists, so the browser should not evict it under storage pressure or, in Safari, after about seven days without use. Settings › Autosave shows whether storage is protected, with a button to ask again. Firefox may show a permission prompt; Chromium decides silently (installed PWAs are usually granted).
++- When another tab or window saves the same workspace, a banner explains that this tab will overwrite those changes at its next save and offers Reload workspace (which also respects unsaved editor drafts).
++
++## Smaller fixes
++- Settings: editor checkboxes rendered at a very large size and Data inventory used oversized text; both follow the compact settings scale again.
++- New UI strings are translated in Danish and English.
++
++## Validation (run 2026-12-10)
++- `npm run check:release`: typecheck, Vitest (16 files, 47 tests, 7 new in `src/lib/dataSafety.test.ts`) and Vite build pass. This is also the first full dependency-backed run of the RC12.15 code, which passed before any change (RC12.15 notes record that this could not be run then).
++- Browser test in Chromium against `vite preview` with the demo workspace, 15 of 15 checks: unsaved state after an edit, command palette prompt and cancel, beforeunload on reload, clean state after Ctrl+S, no prompt when clean, storage status in Settings, banner in the other tab and reload picking up its save, no banner in the saving tab, template editor clean/dirty/back prompt, no uncaught page errors.
++- Not tested: Safari, Firefox, mobile browsers, the installed PWA, an actual app update through the service worker, and real eviction behaviour. Headless Chromium reports storage as not protected, which is expected there.
++
++## Installation
++Unzip at the repository root and overwrite the listed files. Commit, wait for GitHub Actions to pass, then reload the Pages app and accept the update. No migration is needed. Existing recovery snapshots are kept and trimmed to the newest 12.
+diff --git a/README.md b/README.md
+index ae64016..9a056df 100644
+--- a/README.md
++++ b/README.md
+@@ -3,7 +3,13 @@
+ **Visual customer journey architecture, channel planning, measurement design and observed-path analysis.**  
+ Designed & developed by **Mikkel Famme**.
+ 
+-> Current release: `2.0.0-rc.12.15`
++> Current release: `2.0.0-rc.12.16`
++
++### RC12.16 highlights
++- Unsaved editor work is protected against tab close, navigation, import and app update
++- Recovery snapshots now cover a real working period and are always taken before import, restore and reset
++- Persistent-storage request with status in Settings, plus a warning when another tab saves the same workspace
++- See [RC12.16-NOTES.md](RC12.16-NOTES.md) for validation and limitations
+ 
+ ### RC12.15 highlights
+ - Editorial stage bands, readable node cards, compact tracking points and consistent visual tokens
+diff --git a/RELEASE-MANIFEST.md b/RELEASE-MANIFEST.md
+index 1a2907f..ef59a14 100644
+--- a/RELEASE-MANIFEST.md
++++ b/RELEASE-MANIFEST.md
+@@ -1,8 +1,8 @@
+-# Release manifest — 2.0.0-rc.12.15
++# Release manifest — 2.0.0-rc.12.16
+ 
+-Source baseline: supplied Journey Studio by Famme 2.0.0-rc.12.14 GitHub-ready archive.
++Source baseline: Journey Studio by Famme 2.0.0-rc.12.15 on GitHub (commit b497a50).
+ 
+-Primary changes: editorial diagram styling; unified route planner; common image/print renderer; distinct automatic port allocation. See RC12.15-NOTES.md for validation, limitations and installation.
++Primary changes: protection of unsaved editor drafts; spaced recovery snapshots with safety snapshots before import, restore and reset; serialized saves; persistent-storage request; changed-in-another-tab warning; settings styling fixes. See RC12.16-NOTES.md for validation, limitations and installation.
+ 
+ Schemas preserved:
+ - famme-journey-studio-workspace-v2
+diff --git a/UPLOAD-RC12.16.txt b/UPLOAD-RC12.16.txt
+new file mode 100644
+index 0000000..0d5f6b0
+--- /dev/null
++++ b/UPLOAD-RC12.16.txt
+@@ -0,0 +1,13 @@
++RC12.16 - DATA SAFETY FOR LOCAL WORK
++
++Upload the contents of this ZIP to the root of the GitHub repository and overwrite matching files.
++(Alternative: git apply rc12.16.patch from the repository root.)
++Suggested commit:
++Protect unsaved editor work and improve local recovery in RC12.16
++
++After GitHub Actions is green, test:
++1. Open a journey: it should say Saved locally until you change something.
++2. Change something, press Ctrl/Cmd+K and choose Go to Settings: you should be asked first.
++3. Try to close the tab with unsaved changes: the browser should ask.
++4. Settings > Autosave: check whether local storage is protected.
++5. Open the app in two tabs, change the workspace name in one: the other shows a warning.
+diff --git a/package.json b/package.json
+index 34f0a70..4aa4990 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "journey-studio-by-famme",
+   "private": true,
+-  "version": "2.0.0-rc.12.15",
++  "version": "2.0.0-rc.12.16",
+   "type": "module",
+   "scripts": {
+     "dev": "vite",
+diff --git a/src/App.tsx b/src/App.tsx
+index 2ed62f8..8b75a5e 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -18,6 +18,8 @@ import { CommandPalette, type CommandAction } from './components/CommandPalette'
+ import { HelpDrawer } from './components/HelpDrawer';
+ import { ImportPreviewDialog } from './components/ImportPreviewDialog';
+ import { UpdateToast } from './components/UpdateToast';
++import { ExternalChangeBanner } from './components/ExternalChangeBanner';
++import { confirmDiscardUnsaved } from './lib/unsavedGuard';
+ import { useWorkspace } from './store/WorkspaceContext';
+ import { downloadWorkspace, importPreview, parseStudioDataFile, type StudioImport, type StudioImportPreview } from './lib/files';
+ import { journeyFromTemplate } from './lib/workspace';
+@@ -29,7 +31,7 @@ interface PendingImport { imported: StudioImport; preview: StudioImportPreview }
+ type JourneyOpenState = { journey: Journey; mode: 'edit' | 'view'; nodeId?: string } | null;
+ 
+ export default function App() {
+-  const { workspace, loading, saveState, lastSavedAt, saveError, setWorkspace, updateWorkspace, saveNow } = useWorkspace();
++  const { workspace, loading, saveState, lastSavedAt, saveError, replaceWorkspace, updateWorkspace, saveNow } = useWorkspace();
+   const { t } = useI18n();
+   const [view, setView] = useState<AppView>('journeys');
+   const [openJourney, setOpenJourney] = useState<JourneyOpenState>(null);
+@@ -49,10 +51,16 @@ export default function App() {
+     }
+   }
+ 
+-  function applyImport(imported: StudioImport) {
++  /** Runs an action that would close an open editor, asking first if it has unsaved changes. */
++  function leaveEditor(action: () => void) {
++    return () => { if (confirmDiscardUnsaved()) action(); };
++  }
++
++  async function applyImport(imported: StudioImport) {
++    if (imported.kind === 'workspace' && !confirmDiscardUnsaved()) return;
+     setPendingImport(null);
+     if (imported.kind === 'workspace') {
+-      setWorkspace(imported.workspace);
++      await replaceWorkspace(imported.workspace);
+       setOpenJourney(null);
+       setOpenTemplate(null);
+       setView('journeys');
+@@ -72,6 +80,7 @@ export default function App() {
+ 
+   function newJourney() {
+     if (!workspace) return;
++    if (!confirmDiscardUnsaved()) return;
+     const template = workspace.templates[0];
+     if (!template) return;
+     const name = window.prompt('Journey name', 'New customer journey');
+@@ -84,26 +93,26 @@ export default function App() {
+   const commands = useMemo<CommandAction[]>(() => {
+     if (!workspace) return [];
+     const viewLabels: Array<[AppView, string]> = [['journeys',t('nav.journeys')],['master',t('nav.master')],['insights',t('nav.insights')],['templates',t('nav.templates')],['components',t('nav.components')],['share',t('nav.share')],['settings',t('nav.settings')],['about',t('nav.about')]];
+-    const actions: CommandAction[] = viewLabels.map(([id,label]) => ({ id:`view-${id}`, label:`Go to ${label}`, group:'Navigation', keywords:id, run:()=>{setOpenJourney(null);setOpenTemplate(null);setView(id);} }));
++    const actions: CommandAction[] = viewLabels.map(([id,label]) => ({ id:`view-${id}`, label:`Go to ${label}`, group:'Navigation', keywords:id, run:leaveEditor(()=>{setOpenJourney(null);setOpenTemplate(null);setView(id);}) }));
+     actions.unshift({ id:'new-journey', label:t('topbar.newJourney'), group:'Create', run:newJourney });
+     actions.push({ id:'import', label:t('topbar.import'), group:'Workspace', run:()=>inputRef.current?.click() });
+     actions.push({ id:'export', label:t('topbar.export'), group:'Workspace', run:()=>downloadWorkspace(workspace) });
+     if (!openJourney && !openTemplate) actions.push({ id:'save-now', label:t('settings.saveNow'), group:'Workspace', shortcut:'Ctrl/⌘ S', run:()=>void saveNow() });
+     actions.push({ id:'help', label:'Open contextual help', group:'Help', shortcut:'?', run:()=>setHelpOpen(true) });
+     for (const journey of workspace.journeys) {
+-      actions.push({ id:`journey-edit-${journey.id}`, label:`${t('journeys.edit')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:()=>setOpenJourney({ journey, mode:'edit' }) });
+-      actions.push({ id:`journey-view-${journey.id}`, label:`${t('journeys.view')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:()=>setOpenJourney({ journey, mode:'view' }) });
++      actions.push({ id:`journey-edit-${journey.id}`, label:`${t('journeys.edit')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'edit' })) });
++      actions.push({ id:`journey-view-${journey.id}`, label:`${t('journeys.view')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'view' })) });
+       for (const node of journey.nodes) {
+         const tracking = node.data.tracking.map(item => `${item.platform} ${item.event} ${item.status}`).join(' ');
+         const creatives = node.data.creatives.map(item => `${item.name} ${item.format} ${item.headline ?? ''} ${item.finalUrl ?? ''}`).join(' ');
+-        actions.push({ id:`node-${journey.id}-${node.id}`, label:`${node.data.label} · ${journey.name}`, group:'Journey content', keywords:`${node.data.type} ${node.data.stage} ${node.data.description ?? ''} ${node.data.url ?? ''} ${tracking} ${creatives}`, run:()=>setOpenJourney({ journey, mode:'view', nodeId:node.id }) });
++        actions.push({ id:`node-${journey.id}-${node.id}`, label:`${node.data.label} · ${journey.name}`, group:'Journey content', keywords:`${node.data.type} ${node.data.stage} ${node.data.description ?? ''} ${node.data.url ?? ''} ${tracking} ${creatives}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'view', nodeId:node.id })) });
+       }
+     }
+     for (const template of workspace.templates) {
+-      actions.push({ id:`template-${template.id}`, label:`Edit template: ${template.name}`, group:'Templates', keywords:`${template.category} ${template.scope} ${template.tags.join(' ')} ${template.author}`, run:()=>setOpenTemplate(template) });
++      actions.push({ id:`template-${template.id}`, label:`Edit template: ${template.name}`, group:'Templates', keywords:`${template.category} ${template.scope} ${template.tags.join(' ')} ${template.author}`, run:leaveEditor(()=>{setOpenJourney(null);setOpenTemplate(template);}) });
+     }
+-    if (openJourney) actions.unshift({ id:'close-journey', label:'Close current journey', group:'Journey', run:()=>setOpenJourney(null) });
+-    if (openTemplate) actions.unshift({ id:'close-template', label:'Close template editor', group:'Templates', run:()=>setOpenTemplate(null) });
++    if (openJourney) actions.unshift({ id:'close-journey', label:'Close current journey', group:'Journey', run:leaveEditor(()=>setOpenJourney(null)) });
++    if (openTemplate) actions.unshift({ id:'close-template', label:'Close template editor', group:'Templates', run:leaveEditor(()=>setOpenTemplate(null)) });
+     return actions;
+   }, [workspace, openJourney, openTemplate, saveNow, t]);
+ 
+@@ -128,7 +137,7 @@ export default function App() {
+   if (!workspace) return <><Onboarding/><UpdateToast/></>;
+ 
+   const hiddenInput = <input ref={inputRef} hidden type="file" accept=".fjs,.json,application/json" onChange={event => { void readImport(event.target.files?.[0]); event.currentTarget.value=''; }}/>;
+-  const overlays = <>{hiddenInput}<CommandPalette open={commandOpen} actions={commands} onClose={()=>setCommandOpen(false)}/>{pendingImport && <ImportPreviewDialog imported={pendingImport.imported} preview={pendingImport.preview} onCancel={()=>setPendingImport(null)} onConfirm={applyImport}/>}</>;
++  const overlays = <>{hiddenInput}<CommandPalette open={commandOpen} actions={commands} onClose={()=>setCommandOpen(false)}/>{pendingImport && <ImportPreviewDialog imported={pendingImport.imported} preview={pendingImport.preview} onCancel={()=>setPendingImport(null)} onConfirm={imported=>void applyImport(imported)}/>}<ExternalChangeBanner/></>;
+ 
+   if (openTemplate) {
+     const currentTemplate = workspace.templates.find(template => template.id === openTemplate.id) ?? openTemplate;
+diff --git a/src/components/ExternalChangeBanner.tsx b/src/components/ExternalChangeBanner.tsx
+new file mode 100644
+index 0000000..954cf22
+--- /dev/null
++++ b/src/components/ExternalChangeBanner.tsx
+@@ -0,0 +1,16 @@
++import { RefreshCw, TriangleAlert } from 'lucide-react';
++import { useWorkspace } from '../store/WorkspaceContext';
++import { useI18n } from '../i18n';
++import { confirmDiscardUnsaved } from '../lib/unsavedGuard';
++
++/** Shown when another tab or window saved the workspace after this tab loaded it. */
++export function ExternalChangeBanner() {
++  const { externalChangeAt, reloadFromStorage } = useWorkspace();
++  const { t } = useI18n();
++  if (!externalChangeAt) return null;
++  return <aside className="external-change-banner" role="alert">
++    <TriangleAlert size={17} aria-hidden="true"/>
++    <div><strong>{t('multitab.title')}</strong><span>{t('multitab.text')}</span></div>
++    <button className="button primary compact" onClick={() => { if (confirmDiscardUnsaved()) void reloadFromStorage(); }}><RefreshCw size={14}/> {t('multitab.reload')}</button>
++  </aside>;
++}
+diff --git a/src/components/UpdateToast.tsx b/src/components/UpdateToast.tsx
+index c46429e..f26f856 100644
+--- a/src/components/UpdateToast.tsx
++++ b/src/components/UpdateToast.tsx
+@@ -1,6 +1,7 @@
+ import { CheckCircle2, DownloadCloud, Loader2, X } from 'lucide-react';
+ import { APP_VERSION } from '../lib/appMeta';
+ import { useAppUpdate } from '../lib/useAppUpdate';
++import { confirmDiscardUnsaved } from '../lib/unsavedGuard';
+ 
+ export function UpdateToast() {
+   const { updateAvailable, offlineReady, updating, applyUpdate, dismissOfflineReady } = useAppUpdate();
+@@ -13,7 +14,7 @@ export function UpdateToast() {
+         <strong>New version ready</strong>
+         <span>Your local workspaces stay on this device. Update Journey Studio by Famme when you are ready.</span>
+       </div>
+-      <button className="button primary compact" onClick={()=>void applyUpdate()} disabled={updating}>
++      <button className="button primary compact" onClick={()=>{ if (confirmDiscardUnsaved()) void applyUpdate(); }} disabled={updating}>
+         {updating ? <><Loader2 size={14}/> Updating…</> : 'Update now'}
+       </button>
+     </aside>;
+diff --git a/src/features/journeys/JourneyEditor.tsx b/src/features/journeys/JourneyEditor.tsx
+index 0fe1d5a..bc1e98f 100644
+--- a/src/features/journeys/JourneyEditor.tsx
++++ b/src/features/journeys/JourneyEditor.tsx
+@@ -45,6 +45,7 @@ import { normalizeJourneyEdgeHandles } from '../../lib/flowHandles';
+ import { areNodesAdjacent } from '../../lib/graphGeometry';
+ import { planDiagram } from '../../lib/diagramGeometry';
+ import { DIAGRAM } from '../../lib/diagramDesign';
++import { useUnsavedGuard } from '../../lib/unsavedGuard';
+ 
+ const nodeTypes = { journey: JourneyNodeComponent };
+ const edgeTypes = { journeyEdge: JourneyEdgeComponent };
+@@ -59,6 +60,7 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
+   const draft = draftHistory.value;
+   const setDraft = draftHistory.set;
+   const setDraftTransient = draftHistory.setTransient;
++  useUnsavedGuard(draftHistory.canUndo, t('guard.journeyUnsaved'));
+   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+   const [inspectorMode, setInspectorMode] = useState<InspectorMode>('properties');
+@@ -86,7 +88,9 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
+   }, [journey.id, initialNodeId]);
+ 
+   const onNodesChange = useCallback((changes: NodeChange[]) => {
+-    const setter = changes.every(change => change.type === 'select') ? setDraftTransient : setDraft;
++    // Selection and XYFlow's own size measurements (emitted on mount) are not user edits:
++    // keep them out of undo history so a freshly opened journey is not marked unsaved.
++    const setter = changes.every(change => change.type === 'select' || change.type === 'dimensions') ? setDraftTransient : setDraft;
+     setter(d => ({ ...d, nodes: applyNodeChanges(changes, d.nodes) as Journey['nodes'] }));
+   }, [setDraft, setDraftTransient]);
+   const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+@@ -400,7 +404,7 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
+   }
+ 
+   function closeEditor() {
+-    if (draftHistory.canUndo && !window.confirm('Close this journey without saving the latest editor changes?')) return;
++    if (draftHistory.canUndo && !window.confirm(t('guard.journeyUnsaved'))) return;
+     onClose();
+   }
+ 
+diff --git a/src/features/templates/TemplateEditor.tsx b/src/features/templates/TemplateEditor.tsx
+index 22d8b40..ac46103 100644
+--- a/src/features/templates/TemplateEditor.tsx
++++ b/src/features/templates/TemplateEditor.tsx
+@@ -20,6 +20,7 @@ import { normalizeJourneyEdgeHandles } from '../../lib/flowHandles';
+ import { planDiagram } from '../../lib/diagramGeometry';
+ import { DIAGRAM } from '../../lib/diagramDesign';
+ import { JourneyEdgeComponent } from '../journeys/JourneyEdge';
++import { useUnsavedGuard } from '../../lib/unsavedGuard';
+ 
+ const nodeTypes = { journey: JourneyNodeComponent };
+ const edgeTypes = { journeyEdge: JourneyEdgeComponent };
+@@ -45,6 +46,13 @@ export function TemplateEditor({ template, onClose }: { template: JourneyTemplat
+     initial.edges = normalizeJourneyEdgeHandles(initial.nodes, initial.edges);
+     return initial;
+   });
++  // Selection, measured size and other XYFlow runtime fields are ignored so only real edits count as unsaved.
++  const signature = (value: JourneyTemplate) => JSON.stringify({ ...value, updatedAt: undefined, nodes: value.nodes.map(node => ({ id: node.id, position: node.position, data: node.data })), edges: value.edges.map(edge => ({ id: edge.id, source: edge.source, target: edge.target, sourceHandle: edge.sourceHandle, targetHandle: edge.targetHandle, label: edge.label, data: edge.data })) });
++  const [savedSignature, setSavedSignature] = useState(() => signature(draft));
++  const draftSignature = useMemo(() => signature(draft), [draft]);
++  const dirty = draftSignature !== savedSignature;
++  useUnsavedGuard(dirty, t('guard.templateUnsaved'));
++  function close() { if (!dirty || window.confirm(t('guard.templateUnsaved'))) onClose(); }
+   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+   const [canvasViewport, setCanvasViewport] = useState<CanvasViewport>({ x:0,y:0,zoom:1 });
+@@ -92,7 +100,7 @@ export function TemplateEditor({ template, onClose }: { template: JourneyTemplat
+ 
+   function tidy() { const laid=compactStageLayout(asJourney(draft)); setDraft(current=>({...current,nodes:laid.nodes,edges:laid.edges,layoutOrientation:laid.layoutOrientation})); window.setTimeout(()=>flowInstance?.fitView({padding:.18,duration:250,minZoom:.4,maxZoom:1.05}),0); }
+   function setFunnelOrientation(orientation: FunnelOrientation) { const laid=changeFunnelOrientation(asJourney(draft),orientation); setDraft(current=>({...current,layoutOrientation:orientation,nodes:laid.nodes,edges:laid.edges})); window.setTimeout(()=>flowInstance?.fitView({padding:.18,duration:250,minZoom:.35,maxZoom:1.05}),0); }
+-  function save() { const stamp=new Date().toISOString(); updateWorkspace(ws=>({...ws,templates:ws.templates.map(item=>item.id===draft.id?{...draft,updatedAt:stamp}:item)})); setDraft(current=>({...current,updatedAt:stamp})); }
++  function save() { const stamp=new Date().toISOString(); updateWorkspace(ws=>({...ws,templates:ws.templates.map(item=>item.id===draft.id?{...draft,updatedAt:stamp}:item)})); setDraft(current=>({...current,updatedAt:stamp})); setSavedSignature(draftSignature); }
+   function setMeta<K extends keyof JourneyTemplate>(key: K, value: JourneyTemplate[K]) { setDraft(current=>({...current,[key]:value})); }
+ 
+   const stageMismatchCount = useMemo(() => draft.nodes.filter(node => isStageMismatch(node.data.stage, node.position, draft.layoutOrientation ?? 'horizontal')).length, [draft.nodes, draft.layoutOrientation]);
+@@ -105,7 +113,7 @@ export function TemplateEditor({ template, onClose }: { template: JourneyTemplat
+ 
+   return <div className="editor-screen template-editor-screen">
+     <div className="editor-topbar">
+-      <div className="editor-topbar-left"><button className="icon-button" onClick={onClose}><ArrowLeft size={18}/></button><div className="editor-title"><strong>{draft.name}</strong><span>{t('templateEditor.title')} · {draft.nodes.length} {t('templateEditor.nodes')} · v{draft.version}</span></div></div>
++      <div className="editor-topbar-left"><button className="icon-button" onClick={close} aria-label={t('guard.back')}><ArrowLeft size={18}/></button><div className="editor-title"><strong>{draft.name}</strong><span>{t('templateEditor.title')} · {draft.nodes.length} {t('templateEditor.nodes')} · v{draft.version}</span></div><span className={`editor-save-state ${dirty ? 'dirty' : 'clean'}`}>{dirty ? t('editor.unsaved') : t('editor.savedLocally')}</span></div>
+       <div className="editor-actions">{stageMismatchCount>0&&<button className="stage-guardrail-warning" onClick={tidy} title={t('editor.stageMismatchHelp')}><AlertTriangle size={12}/>{stageMismatchCount} {t('editor.stageMismatch')}</button>}<button className="button" onClick={()=>flowInstance?.fitView({padding:.18,duration:250,minZoom:.4,maxZoom:1.05})}><Maximize2 size={15}/> {t('templateEditor.fit')}</button><button className="button" onClick={tidy}><LayoutGrid size={15}/> {t('templateEditor.tidy')}</button><label className="funnel-orientation-control"><span>{t('editor.orientation')}</span><select value={draft.layoutOrientation ?? 'horizontal'} onChange={e=>setFunnelOrientation(e.target.value as FunnelOrientation)}><option value="horizontal">{t('editor.horizontal')}</option><option value="vertical">{t('editor.vertical')}</option></select></label><button className="button" onClick={()=>downloadJourneyTemplate(draft)}><Share2 size={15}/> {t('templateEditor.share')}</button><button className="button primary" onClick={save}><Save size={15}/> {t('templateEditor.save')}</button></div>
+     </div>
+     <div className="editor-layout template-editor-layout">
+diff --git a/src/features/workspace/SettingsView.tsx b/src/features/workspace/SettingsView.tsx
+index 5925394..8cbad86 100644
+--- a/src/features/workspace/SettingsView.tsx
++++ b/src/features/workspace/SettingsView.tsx
+@@ -13,7 +13,7 @@ import { isWindowsDesktop, launchWindowsShortcutHelper, WINDOWS_HELPER_INSTALLER
+ interface PendingImport { imported: StudioImport; preview: StudioImportPreview }
+ 
+ export function SettingsView() {
+-  const { workspace, saveState, lastSavedAt, saveError, setWorkspace, updateWorkspace, resetWorkspace, saveNow } = useWorkspace();
++  const { workspace, saveState, lastSavedAt, saveError, setWorkspace, updateWorkspace, resetWorkspace, saveNow, replaceWorkspace, storagePersisted, requestPersistentStorage } = useWorkspace();
+   const { t } = useI18n();
+   const { canInstall, installed, install } = usePwaInstall();
+   const inputRef = useRef<HTMLInputElement>(null);
+@@ -34,7 +34,7 @@ export function SettingsView() {
+   }
+   function applyImport(imported: StudioImport) {
+     setPendingImport(null);
+-    if (imported.kind === 'workspace') { setWorkspace(imported.workspace); return; }
++    if (imported.kind === 'workspace') { void replaceWorkspace(imported.workspace); return; }
+     if (imported.kind === 'performance') {
+       updateWorkspace(ws => {
+         const snapshots = [...ws.performanceSnapshots.filter(item => item.id !== imported.snapshot.id), imported.snapshot];
+@@ -68,10 +68,10 @@ export function SettingsView() {
+       <div className="settings-card"><h3>{t('settings.languageTitle')}</h3><p>{t('settings.languageText')}</p><label>{t('settings.language')}<select value={workspace.settings.language} onChange={e=>updateWorkspace(ws=>({...ws,settings:{...ws.settings,language:e.target.value as AppLanguage}}))}><option value="en">{t('settings.english')}</option><option value="da">{t('settings.danish')}</option></select></label></div>
+       <div className="settings-card install-settings-card"><h3>{t('settings.installTitle')}</h3><p>{t('settings.installText')}</p>{installed?<><div className="save-detail save-saved"><CheckCircle2 size={17}/><div><strong>{t('settings.installed')}</strong><span>{t('settings.installInstalledText')}</span></div></div><div className="stack-actions"><button className="button primary" onClick={createDesktopShortcut}><Link2 size={16}/>{t('settings.shortcutButton')}</button><button className="button" onClick={()=>setShortcutOpen(true)}><Download size={16}/>{t('settings.helperSetupButton')}</button></div></>:canInstall?<button className="button primary" onClick={()=>void install()}><MonitorDown size={16}/>{t('settings.installButton')}</button>:<div className="empty-mini">{t('settings.installUnavailable')}</div>}<p className="muted-small">{t('settings.installNote')}</p></div>
+       <div className="settings-card"><h3>{t('settings.workspace')}</h3><label>Name<input value={workspace.name} onChange={e=>updateWorkspace(ws=>({...ws,name:e.target.value}))}/></label><label>Organization<input value={workspace.organization} onChange={e=>updateWorkspace(ws=>({...ws,organization:e.target.value}))}/></label><label>Primary product<input value={workspace.product} onChange={e=>updateWorkspace(ws=>({...ws,product:e.target.value}))}/></label></div>
+-      <div className="settings-card"><h3>{t('settings.autosave')}</h3><div className={`save-detail save-${saveState}`}><ShieldCheck size={17}/><div><strong>{saveState === 'saving' ? 'Saving locally…' : saveState === 'error' ? 'Autosave error' : 'Local autosave active'}</strong><span>{saveError || (lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleString()}` : 'Changes are saved to IndexedDB in this browser.')}</span></div></div><button className="button" onClick={()=>void saveNow()}>{t('settings.saveNow')}</button></div>
++      <div className="settings-card"><h3>{t('settings.autosave')}</h3><div className={`save-detail save-${saveState}`}><ShieldCheck size={17}/><div><strong>{saveState === 'saving' ? 'Saving locally…' : saveState === 'error' ? 'Autosave error' : 'Local autosave active'}</strong><span>{saveError || (lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleString()}` : 'Changes are saved to IndexedDB in this browser.')}</span></div></div><button className="button" onClick={()=>void saveNow()}>{t('settings.saveNow')}</button>{storagePersisted===true?<div className="storage-status ok"><ShieldCheck size={15}/><div><strong>{t('storage.persistedTitle')}</strong>{t('storage.persistedText')}</div></div>:<div className="storage-status warn"><Database size={15}/><div><strong>{t('storage.notPersistedTitle')}</strong>{t(storagePersisted===null?'storage.unknownText':'storage.notPersistedText')}{storagePersisted===false&&<div><button className="button compact" onClick={()=>void requestPersistentStorage()}>{t('storage.request')}</button></div>}</div></div>}</div>
+       <div className="settings-card"><h3>{t('settings.editor')}</h3><label className="toggle-row"><span>{t('settings.showMinimap')}</span><input type="checkbox" checked={workspace.settings.showMiniMap} onChange={e=>updateWorkspace(ws=>({...ws,settings:{...ws.settings,showMiniMap:e.target.checked}}))}/></label><label className="toggle-row"><span>{t('settings.snapGrid')}</span><input type="checkbox" checked={workspace.settings.snapToGrid} onChange={e=>updateWorkspace(ws=>({...ws,settings:{...ws.settings,snapToGrid:e.target.checked}}))}/></label><label className="toggle-row"><span>{t('settings.keyboard')}</span><input type="checkbox" checked={workspace.settings.keyboardShortcuts} onChange={e=>updateWorkspace(ws=>({...ws,settings:{...ws.settings,keyboardShortcuts:e.target.checked}}))}/></label><label className="toggle-row"><span>{t('settings.performance')}</span><input type="checkbox" checked={workspace.settings.showPerformanceOverlay} onChange={e=>updateWorkspace(ws=>({...ws,settings:{...ws.settings,showPerformanceOverlay:e.target.checked}}))}/></label><label>Freshness threshold (hours)<input type="number" min={1} max={720} value={workspace.settings.freshnessThresholdHours} onChange={e=>updateWorkspace(ws=>({...ws,settings:{...ws.settings,freshnessThresholdHours:Math.max(1,Number(e.target.value)||48)}}))}/></label><p className="muted-small"><strong>Ctrl/⌘ K</strong> command palette · <strong>Ctrl/⌘ Z/Y</strong> undo/redo · <strong>Delete</strong> remove · <strong>?</strong> help</p></div>
+       <div className="settings-card"><h3>Portable workspace & data</h3><p>One importer recognizes current workspaces, legacy V1.x backups, performance snapshots and actual-path snapshots. Every import is previewed before it changes local data.</p><div className="stack-actions"><button className="button" onClick={()=>downloadWorkspace(workspace)}><Download size={16}/> Export .fjs</button><button className="button" onClick={()=>inputRef.current?.click()}><FileUp size={16}/> Preview & import data</button><input hidden ref={inputRef} type="file" accept=".fjs,.json,application/json" onChange={e=>{void readImport(e.target.files?.[0]); e.currentTarget.value='';}}/></div></div>
+-      <div className="settings-card recovery-card"><div className="card-heading-row"><div><h3>Recovery snapshots</h3><p>Recent local versions are retained automatically before newer workspace states are written.</p></div>{recoveries.length>0&&<button className="icon-button danger-icon" onClick={()=>void clearRecoveries()} title="Clear recovery snapshots"><Trash2 size={14}/></button>}</div>{recoveries.length===0?<div className="empty-mini">Recovery history appears after the workspace has been saved and changed.</div>:<div className="recovery-list">{recoveries.map(item=><div className="recovery-row" key={item.key}><div><strong>{item.workspace.name}</strong><span>{new Date(item.createdAt).toLocaleString()} · {item.workspace.journeys.length} journeys</span></div><button className="button compact" onClick={()=>void restore(item.key)}>Restore</button></div>)}</div>}</div>
++      <div className="settings-card recovery-card"><div className="card-heading-row"><div><h3>{t('recovery.title')}</h3><p>{t('recovery.text')}</p></div>{recoveries.length>0&&<button className="icon-button danger-icon" onClick={()=>void clearRecoveries()} title="Clear recovery snapshots"><Trash2 size={14}/></button>}</div>{recoveries.length===0?<div className="empty-mini">{t('recovery.empty')}</div>:<div className="recovery-list">{recoveries.map(item=><div className="recovery-row" key={item.key}><div><strong>{item.workspace.name}</strong><span>{new Date(item.createdAt).toLocaleString()} · {item.workspace.journeys.length} {t('recovery.journeys')}{item.reason&&item.reason!=='autosave'&&<em className="recovery-reason">{t(`recovery.reason.${item.reason}`)}</em>}</span></div><button className="button compact" onClick={()=>void restore(item.key)}>Restore</button></div>)}</div>}</div>
+       <div className="settings-card"><h3>Data mapping exports</h3><p>Export stable IDs for an external analytics process, warehouse query or connector to map metrics and observed paths back to the visual journey.</p><div className="stack-actions"><button className="button" onClick={()=>downloadPerformanceMap(workspace)}><FileDown size={16}/> Export performance map</button><button className="button" onClick={()=>downloadActualPathMap(workspace)}><FileDown size={16}/> Export actual-path map</button></div></div>
+       <div className="settings-card"><h3>Guided onboarding</h3><p>Restart the short product tour for this workspace. It explains journeys, intelligence data, reusable architecture and sharing.</p><button className="button" onClick={()=>updateWorkspace(ws=>({...ws,settings:{...ws.settings,onboardingComplete:false}}))}><GraduationCap size={16}/> Restart product tour</button></div>
+       <div className="settings-card data-inventory"><h3>Data inventory</h3><div className="inventory-row"><Database size={15}/><div><strong>{workspace.performanceSnapshots.length} performance snapshot{workspace.performanceSnapshots.length===1?'':'s'}</strong><span>{workspace.performanceSnapshots.map(s=>s.period).join(' · ') || 'None imported'}</span></div></div><div className="inventory-row"><Database size={15}/><div><strong>{workspace.actualPathSnapshots.length} actual-path snapshot{workspace.actualPathSnapshots.length===1?'':'s'}</strong><span>{workspace.actualPathSnapshots.map(s=>s.period).join(' · ') || 'None imported'}</span></div></div><div className="inventory-row"><Database size={15}/><div><strong>{workspace.metricDictionary.length} KPI definitions</strong><span>Editable in Insights & Data.</span></div></div></div>
+diff --git a/src/i18n/locales/da.json b/src/i18n/locales/da.json
+index 1379fb4..feda84f 100644
+--- a/src/i18n/locales/da.json
++++ b/src/i18n/locales/da.json
+@@ -352,5 +352,24 @@
+   "editor.orientation": "Funnel",
+   "editor.horizontal": "Vandret",
+   "editor.vertical": "Lodret",
+-  "editor.orientationHelp": "Vælg om funnel-faserne vises som kolonner fra venstre mod højre eller som rækker fra top mod bund."
++  "editor.orientationHelp": "Vælg om funnel-faserne vises som kolonner fra venstre mod højre eller som rækker fra top mod bund.",
++  "guard.journeyUnsaved": "Kunderejsen har ændringer i editoren, som ikke er gemt. Vil du forlade den uden at gemme?",
++  "guard.templateUnsaved": "Skabelonen har ændringer, som ikke er gemt. Vil du forlade den uden at gemme?",
++  "guard.back": "Tilbage",
++  "multitab.title": "Arbejdsområdet er ændret i en anden fane",
++  "multitab.text": "Journey Studio er åben i en anden fane eller et andet vindue, som har gemt nyere ændringer. Genindlæs for at se dem. Arbejder du videre her, overskriver denne fane dem ved næste gemning.",
++  "multitab.reload": "Genindlæs arbejdsområde",
++  "recovery.title": "Gendannelsespunkter",
++  "recovery.text": "Mens du arbejder, gemmes et lokalt gendannelsespunkt højst hvert femte minut og altid før import, gendannelse eller sletning af arbejdsområdet. De seneste 12 bevares.",
++  "recovery.empty": "Gendannelseshistorik vises, når arbejdsområdet er gemt og ændret.",
++  "recovery.journeys": "kunderejser",
++  "recovery.reason.before-import": "Før import",
++  "recovery.reason.before-restore": "Før gendannelse",
++  "recovery.reason.before-reset": "Før sletning",
++  "storage.persistedTitle": "Beskyttet lokal lagring",
++  "storage.persistedText": "Browseren fjerner ikke dette arbejdsområde automatisk for at frigøre plads.",
++  "storage.notPersistedTitle": "Lokal lagring er ikke beskyttet",
++  "storage.notPersistedText": "Browseren kan slette lokale data, når der mangler diskplads, eller appen ikke har været brugt i et stykke tid (Safari efter cirka syv dage). Eksportér en .fjs-backup jævnligt.",
++  "storage.unknownText": "Denne browser oplyser ikke, om lokale data er beskyttet. Eksportér en .fjs-backup jævnligt.",
++  "storage.request": "Bed browseren beskytte data"
+ }
+diff --git a/src/i18n/locales/en.json b/src/i18n/locales/en.json
+index ed695e8..a6cd722 100644
+--- a/src/i18n/locales/en.json
++++ b/src/i18n/locales/en.json
+@@ -352,5 +352,24 @@
+   "editor.orientation": "Funnel",
+   "editor.horizontal": "Horizontal",
+   "editor.vertical": "Vertical",
+-  "editor.orientationHelp": "Choose whether funnel stages are shown as columns from left to right or rows from top to bottom."
++  "editor.orientationHelp": "Choose whether funnel stages are shown as columns from left to right or rows from top to bottom.",
++  "guard.journeyUnsaved": "This journey has unsaved editor changes. Leave without saving them?",
++  "guard.templateUnsaved": "This template has unsaved changes. Leave without saving them?",
++  "guard.back": "Back",
++  "multitab.title": "The workspace was changed in another tab",
++  "multitab.text": "Journey Studio is open in another tab or window, which saved newer changes. Reload to see them. If you keep working here, this tab will overwrite them at the next save.",
++  "multitab.reload": "Reload workspace",
++  "recovery.title": "Recovery snapshots",
++  "recovery.text": "A local recovery point is stored at most every five minutes while you work, and always before an import, a restore or clearing the workspace. The latest 12 are kept.",
++  "recovery.empty": "Recovery history appears after the workspace has been saved and changed.",
++  "recovery.journeys": "journeys",
++  "recovery.reason.before-import": "Before import",
++  "recovery.reason.before-restore": "Before restore",
++  "recovery.reason.before-reset": "Before clearing",
++  "storage.persistedTitle": "Protected local storage",
++  "storage.persistedText": "The browser will not remove this workspace automatically to free up space.",
++  "storage.notPersistedTitle": "Local storage is not protected",
++  "storage.notPersistedText": "The browser may remove local data when disk space is low or the app has not been used for a while (Safari after about seven days). Export a .fjs backup regularly.",
++  "storage.unknownText": "This browser does not report whether local data is protected. Export a .fjs backup regularly.",
++  "storage.request": "Ask the browser to protect data"
+ }
+diff --git a/src/lib/appMeta.ts b/src/lib/appMeta.ts
+index 7487899..c7236aa 100644
+--- a/src/lib/appMeta.ts
++++ b/src/lib/appMeta.ts
+@@ -1,11 +1,23 @@
+ export const APP_NAME = 'Journey Studio by Famme';
+ export const APP_SHORT_NAME = 'Journey Studio';
+-export const APP_VERSION = '2.0.0-rc.12.15';
++export const APP_VERSION = '2.0.0-rc.12.16';
+ export const APP_AUTHOR = 'Mikkel Famme';
+ export const APP_BRAND = 'BY FAMME';
+-export const APP_RELEASE_DATE = '2026-12-03';
++export const APP_RELEASE_DATE = '2026-12-10';
+ 
+ export const APP_RELEASE_NOTES = [
++  {
++    version: '2.0.0-rc.12.16',
++    title: 'Data safety for local work',
++    items: [
++      'Unsaved journey and template editor changes are protected: closing or reloading the tab, the command palette, imports and app updates now ask before discarding them.',
++      'The template editor shows Unsaved / Saved locally and asks before closing with unsaved changes.',
++      'Recovery snapshots are spaced at most every five minutes and 12 are kept, so they cover a real working period instead of the last few seconds.',
++      'A recovery point is always written before a workspace import, a restore or clearing local data; crash recovery skips the snapshot of the crashed state.',
++      'Journey Studio asks the browser to protect local data from automatic eviction and shows the status in Settings.',
++      'A warning appears when another open tab saves the same workspace, so changes are not silently overwritten.'
++    ]
++  },
+   {
+     version: '2.0.0-rc.12.15',
+     title: 'Editorial diagram design and shared routing',
+diff --git a/src/lib/dataSafety.test.ts b/src/lib/dataSafety.test.ts
+new file mode 100644
+index 0000000..4fc3aac
+--- /dev/null
++++ b/src/lib/dataSafety.test.ts
+@@ -0,0 +1,49 @@
++import { describe, expect, it } from 'vitest';
++import { recoveryKeysToDelete, shouldCreateAutosaveSnapshot, RECOVERY_MIN_INTERVAL_MS } from './recoveryPolicy';
++import { confirmDiscardUnsaved, pendingUnsavedMessage, registerUnsavedGuard } from './unsavedGuard';
++
++describe('recovery snapshot policy', () => {
++  const now = Date.parse('2026-12-10T12:00:00.000Z');
++
++  it('creates the first snapshot immediately', () => {
++    expect(shouldCreateAutosaveSnapshot(undefined, now)).toBe(true);
++  });
++
++  it('does not snapshot every autosave', () => {
++    expect(shouldCreateAutosaveSnapshot(new Date(now - 1000).toISOString(), now)).toBe(false);
++    expect(shouldCreateAutosaveSnapshot(new Date(now - RECOVERY_MIN_INTERVAL_MS + 1).toISOString(), now)).toBe(false);
++  });
++
++  it('snapshots again when the interval has passed', () => {
++    expect(shouldCreateAutosaveSnapshot(new Date(now - RECOVERY_MIN_INTERVAL_MS).toISOString(), now)).toBe(true);
++  });
++
++  it('treats an unreadable timestamp as missing', () => {
++    expect(shouldCreateAutosaveSnapshot('not a date', now)).toBe(true);
++  });
++
++  it('removes the oldest keys beyond the limit, by numeric timestamp', () => {
++    const keys = ['900-ws', '1000-ws', '1100-ws', '99-ws'];
++    expect(recoveryKeysToDelete(keys, 2).sort()).toEqual(['900-ws', '99-ws'].sort());
++    expect(recoveryKeysToDelete(keys, 10)).toEqual([]);
++  });
++});
++
++describe('unsaved editor guard', () => {
++  it('reports nothing when no editor is dirty', () => {
++    const release = registerUnsavedGuard(() => null);
++    expect(pendingUnsavedMessage()).toBeNull();
++    expect(confirmDiscardUnsaved(() => false)).toBe(true);
++    release();
++  });
++
++  it('asks before discarding a dirty draft and respects the answer', () => {
++    const release = registerUnsavedGuard(() => 'Unsaved journey');
++    const asked: string[] = [];
++    expect(confirmDiscardUnsaved(message => { asked.push(message); return false; })).toBe(false);
++    expect(confirmDiscardUnsaved(() => true)).toBe(true);
++    expect(asked).toEqual(['Unsaved journey']);
++    release();
++    expect(pendingUnsavedMessage()).toBeNull();
++  });
++});
+diff --git a/src/lib/db.ts b/src/lib/db.ts
+index b8f2352..0636158 100644
+--- a/src/lib/db.ts
++++ b/src/lib/db.ts
+@@ -1,17 +1,18 @@
+ import { openDB } from 'idb';
+ import type { Workspace } from '../types/domain';
+ import { normalizeWorkspace } from './migrate';
++import { recoveryKeysToDelete, shouldCreateAutosaveSnapshot, type RecoveryReason } from './recoveryPolicy';
+ 
+ const DB_NAME = 'famme-journey-studio';
+ const WORKSPACE_STORE = 'workspace';
+ const RECOVERY_STORE = 'recovery';
+ const MIGRATION_STORE = 'migration-backup';
+ const KEY = 'active';
+-const RECOVERY_LIMIT = 5;
+ 
+ export interface RecoverySnapshot {
+   key: string;
+   createdAt: string;
++  reason?: RecoveryReason;
+   workspace: Workspace;
+ }
+ 
+@@ -34,19 +35,43 @@ export async function loadWorkspace(): Promise<Workspace | null> {
+   return normalizeWorkspace(raw);
+ }
+ 
+-async function addRecoverySnapshot(workspace: Workspace): Promise<void> {
++async function addRecoverySnapshot(workspace: Workspace, reason: RecoveryReason): Promise<void> {
+   const db = await dbPromise;
+   const key = `${Date.now()}-${workspace.id}`;
+-  await db.put(RECOVERY_STORE, { key, createdAt: new Date().toISOString(), workspace: structuredClone(workspace) } satisfies RecoverySnapshot, key);
+-  const keys = (await db.getAllKeys(RECOVERY_STORE)).map(String).sort().reverse();
+-  await Promise.all(keys.slice(RECOVERY_LIMIT).map(oldKey => db.delete(RECOVERY_STORE, oldKey)));
++  await db.put(RECOVERY_STORE, { key, createdAt: new Date().toISOString(), reason, workspace: structuredClone(workspace) } satisfies RecoverySnapshot, key);
++  const keys = (await db.getAllKeys(RECOVERY_STORE)).map(String);
++  await Promise.all(recoveryKeysToDelete(keys).map(oldKey => db.delete(RECOVERY_STORE, oldKey)));
+ }
+ 
+-export async function saveWorkspace(workspace: Workspace): Promise<void> {
++async function latestRecoveryCreatedAt(): Promise<string | undefined> {
++  const snapshots = await listRecoverySnapshots();
++  return snapshots[0]?.createdAt;
++}
++
++// Saves are chained so an autosave and a visibility/save-now flush can never interleave
++// their read-previous / write-current steps.
++let saveQueue: Promise<void> = Promise.resolve();
++
++export function saveWorkspace(workspace: Workspace): Promise<void> {
++  const run = async () => {
++    const db = await dbPromise;
++    const previous = (await db.get(WORKSPACE_STORE, KEY)) as Workspace | undefined;
++    if (previous && previous.updatedAt !== workspace.updatedAt && shouldCreateAutosaveSnapshot(await latestRecoveryCreatedAt(), Date.now())) {
++      await addRecoverySnapshot(previous, 'autosave');
++    }
++    await db.put(WORKSPACE_STORE, workspace, KEY);
++  };
++  const next = saveQueue.then(run, run);
++  saveQueue = next.catch(() => undefined);
++  return next;
++}
++
++/** Always stores the currently saved workspace as a recovery point, e.g. before an import replaces it. */
++export async function createSafetySnapshot(reason: Exclude<RecoveryReason, 'autosave'>): Promise<void> {
++  await saveQueue;
+   const db = await dbPromise;
+-  const previous = (await db.get(WORKSPACE_STORE, KEY)) as Workspace | undefined;
+-  if (previous && previous.updatedAt !== workspace.updatedAt) await addRecoverySnapshot(previous);
+-  await db.put(WORKSPACE_STORE, workspace, KEY);
++  const current = (await db.get(WORKSPACE_STORE, KEY)) as Workspace | undefined;
++  if (current) await addRecoverySnapshot(current, reason);
+ }
+ 
+ export async function listRecoverySnapshots(): Promise<RecoverySnapshot[]> {
+@@ -59,13 +84,15 @@ export async function restoreRecoverySnapshot(key: string): Promise<Workspace |
+   const db = await dbPromise;
+   const row = await db.get(RECOVERY_STORE, key) as RecoverySnapshot | undefined;
+   if (!row?.workspace) return null;
++  await createSafetySnapshot('before-restore');
+   const normalized = normalizeWorkspace(row.workspace);
+   await db.put(WORKSPACE_STORE, normalized, KEY);
+   return normalized;
+ }
+ 
+ export async function restoreLatestRecovery(): Promise<Workspace | null> {
+-  const snapshots = await listRecoverySnapshots();
++  // Skip snapshots taken just before a previous restore: in crash recovery those hold the state that crashed.
++  const snapshots = (await listRecoverySnapshots()).filter(snapshot => snapshot.reason !== 'before-restore');
+   return snapshots[0] ? restoreRecoverySnapshot(snapshots[0].key) : null;
+ }
+ 
+diff --git a/src/lib/recoveryPolicy.ts b/src/lib/recoveryPolicy.ts
+new file mode 100644
+index 0000000..b5dc170
+--- /dev/null
++++ b/src/lib/recoveryPolicy.ts
+@@ -0,0 +1,27 @@
++/**
++ * Recovery snapshot policy.
++ *
++ * Before RC12.16 a snapshot was written on every autosave (about every 450 ms
++ * while editing) and only five were kept, so the oldest restorable state was
++ * typically a few seconds old. Snapshots are now spaced in time so the list
++ * covers a useful working period, while explicit safety snapshots (before an
++ * import replaces the workspace or before restoring) are always written.
++ */
++export const RECOVERY_LIMIT = 12;
++export const RECOVERY_MIN_INTERVAL_MS = 5 * 60 * 1000;
++
++export type RecoveryReason = 'autosave' | 'before-import' | 'before-restore' | 'before-reset';
++
++export function shouldCreateAutosaveSnapshot(latestCreatedAt: string | undefined, now: number, minIntervalMs = RECOVERY_MIN_INTERVAL_MS): boolean {
++  if (!latestCreatedAt) return true;
++  const latest = Date.parse(latestCreatedAt);
++  if (!Number.isFinite(latest)) return true;
++  return now - latest >= minIntervalMs;
++}
++
++/** Keys are `${timestamp}-${workspaceId}`; returns the keys that exceed the limit, oldest first removed. */
++export function recoveryKeysToDelete(keys: string[], limit = RECOVERY_LIMIT): string[] {
++  const timestamp = (key: string) => Number.parseInt(key.split('-')[0] ?? '', 10) || 0;
++  const newestFirst = [...keys].sort((a, b) => timestamp(b) - timestamp(a) || b.localeCompare(a));
++  return newestFirst.slice(limit);
++}
+diff --git a/src/lib/unsavedGuard.ts b/src/lib/unsavedGuard.ts
+new file mode 100644
+index 0000000..957cc6f
+--- /dev/null
++++ b/src/lib/unsavedGuard.ts
+@@ -0,0 +1,54 @@
++import { useEffect, useRef } from 'react';
++
++/**
++ * Central registry for editors that hold unsaved drafts outside the workspace.
++ *
++ * The journey and template editors keep their edits in a local draft until the
++ * user presses Save. Anything that would unmount an editor (command palette
++ * navigation, opening another journey, importing a workspace, applying an app
++ * update, closing or reloading the tab) must ask first.
++ */
++export type UnsavedGuard = () => string | null;
++
++const guards = new Set<UnsavedGuard>();
++let beforeUnloadInstalled = false;
++
++function onBeforeUnload(event: BeforeUnloadEvent) {
++  if (!pendingUnsavedMessage()) return;
++  event.preventDefault();
++  // Required by some browsers to show the native "leave site?" dialog.
++  event.returnValue = '';
++}
++
++function ensureBeforeUnload() {
++  if (beforeUnloadInstalled || typeof window === 'undefined') return;
++  window.addEventListener('beforeunload', onBeforeUnload);
++  beforeUnloadInstalled = true;
++}
++
++export function registerUnsavedGuard(guard: UnsavedGuard): () => void {
++  guards.add(guard);
++  ensureBeforeUnload();
++  return () => { guards.delete(guard); };
++}
++
++export function pendingUnsavedMessage(): string | null {
++  for (const guard of guards) {
++    const message = guard();
++    if (message) return message;
++  }
++  return null;
++}
++
++/** Returns true when it is safe to continue, asking the user if a draft is unsaved. */
++export function confirmDiscardUnsaved(confirmFn: (message: string) => boolean = message => window.confirm(message)): boolean {
++  const message = pendingUnsavedMessage();
++  return !message || confirmFn(message);
++}
++
++/** Registers a guard for as long as the calling component is mounted. */
++export function useUnsavedGuard(dirty: boolean, message: string) {
++  const state = useRef({ dirty, message });
++  state.current = { dirty, message };
++  useEffect(() => registerUnsavedGuard(() => state.current.dirty ? state.current.message : null), []);
++}
+diff --git a/src/store/WorkspaceContext.tsx b/src/store/WorkspaceContext.tsx
+index 1adcfd2..273872b 100644
+--- a/src/store/WorkspaceContext.tsx
++++ b/src/store/WorkspaceContext.tsx
+@@ -1,6 +1,6 @@
+ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+ import type { Journey, Workspace } from '../types/domain';
+-import { clearWorkspace, loadWorkspace, saveWorkspace } from '../lib/db';
++import { clearWorkspace, createSafetySnapshot, loadWorkspace, saveWorkspace } from '../lib/db';
+ 
+ export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+ 
+@@ -15,8 +15,20 @@ interface WorkspaceContextValue {
+   updateJourney: (journey: Journey) => void;
+   saveNow: () => Promise<void>;
+   resetWorkspace: () => Promise<void>;
++  /** Replaces the whole workspace (e.g. an import) after flushing and snapshotting the current one. */
++  replaceWorkspace: (workspace: Workspace) => Promise<void>;
++  /** true/false once known; null when the browser cannot report it. */
++  storagePersisted: boolean | null;
++  requestPersistentStorage: () => Promise<boolean | null>;
++  /** Set when another open tab saved a newer workspace than the one shown here. */
++  externalChangeAt?: string;
++  reloadFromStorage: () => Promise<void>;
+ }
+ 
++const CHANNEL_NAME = 'famme-journey-studio';
++const TAB_ID = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
++interface SavedMessage { type: 'saved'; tabId: string; updatedAt: string }
++
+ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+ 
+ export function WorkspaceProvider({ children }: { children: ReactNode }) {
+@@ -25,8 +37,45 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
+   const [saveState, setSaveState] = useState<SaveState>('idle');
+   const [lastSavedAt, setLastSavedAt] = useState<string>();
+   const [saveError, setSaveError] = useState<string>();
++  const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
++  const [externalChangeAt, setExternalChangeAt] = useState<string>();
+   const saveTimer = useRef<number | null>(null);
+   const workspaceRef = useRef<Workspace | null>(null);
++  const channelRef = useRef<BroadcastChannel | null>(null);
++  const persistRequested = useRef(false);
++
++  const requestPersistentStorage = useCallback(async (): Promise<boolean | null> => {
++    const storage = typeof navigator !== 'undefined' ? navigator.storage : undefined;
++    if (!storage?.persist) { setStoragePersisted(null); return null; }
++    try {
++      const granted = (await storage.persisted?.()) || await storage.persist();
++      setStoragePersisted(granted);
++      return granted;
++    } catch {
++      setStoragePersisted(null);
++      return null;
++    }
++  }, []);
++
++  // Ask the browser to exempt the local workspace from automatic storage eviction once a workspace exists.
++  useEffect(() => {
++    if (!workspace || persistRequested.current) return;
++    persistRequested.current = true;
++    void requestPersistentStorage();
++  }, [workspace, requestPersistentStorage]);
++
++  // Detect saves from another open tab so they are not silently overwritten.
++  useEffect(() => {
++    if (typeof BroadcastChannel === 'undefined') return;
++    const channel = new BroadcastChannel(CHANNEL_NAME);
++    channelRef.current = channel;
++    channel.onmessage = (event: MessageEvent<SavedMessage>) => {
++      const message = event.data;
++      if (message?.type !== 'saved' || message.tabId === TAB_ID) return;
++      if (message.updatedAt !== workspaceRef.current?.updatedAt) setExternalChangeAt(message.updatedAt);
++    };
++    return () => { channel.close(); channelRef.current = null; };
++  }, []);
+ 
+   useEffect(() => {
+     loadWorkspace().then(ws => {
+@@ -53,6 +102,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
+     setSaveError(undefined);
+     try {
+       await saveWorkspace(current);
++      channelRef.current?.postMessage({ type: 'saved', tabId: TAB_ID, updatedAt: current.updatedAt } satisfies SavedMessage);
+       const stamp = new Date().toISOString();
+       setSaveState('saved');
+       setLastSavedAt(stamp);
+@@ -98,15 +148,31 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
+   }, [persist]);
+   const resetWorkspace = useCallback(async () => {
+     if (saveTimer.current) window.clearTimeout(saveTimer.current);
++    await persist(workspaceRef.current);
++    await createSafetySnapshot('before-reset');
+     await clearWorkspace();
+     workspaceRef.current = null;
+     setWorkspaceState(null);
+     setSaveState('idle');
+     setLastSavedAt(undefined);
+     setSaveError(undefined);
++  }, [persist]);
++  const replaceWorkspace = useCallback(async (next: Workspace) => {
++    if (saveTimer.current) window.clearTimeout(saveTimer.current);
++    await persist(workspaceRef.current);
++    await createSafetySnapshot('before-import');
++    setWorkspace(next);
++  }, [persist, setWorkspace]);
++  const reloadFromStorage = useCallback(async () => {
++    if (saveTimer.current) window.clearTimeout(saveTimer.current);
++    const stored = await loadWorkspace();
++    workspaceRef.current = stored;
++    setWorkspaceState(stored);
++    setExternalChangeAt(undefined);
++    if (stored) { setSaveState('saved'); setLastSavedAt(stored.updatedAt); }
+   }, []);
+ 
+-  const value = useMemo(() => ({ workspace, loading, saveState, lastSavedAt, saveError, setWorkspace, updateWorkspace, updateJourney, saveNow, resetWorkspace }), [workspace, loading, saveState, lastSavedAt, saveError, setWorkspace, updateWorkspace, updateJourney, saveNow, resetWorkspace]);
++  const value = useMemo(() => ({ workspace, loading, saveState, lastSavedAt, saveError, setWorkspace, updateWorkspace, updateJourney, saveNow, resetWorkspace, replaceWorkspace, storagePersisted, requestPersistentStorage, externalChangeAt, reloadFromStorage }), [workspace, loading, saveState, lastSavedAt, saveError, setWorkspace, updateWorkspace, updateJourney, saveNow, resetWorkspace, replaceWorkspace, storagePersisted, requestPersistentStorage, externalChangeAt, reloadFromStorage]);
+   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+ }
+ 
+diff --git a/src/styles.css b/src/styles.css
+index a63b579..d5c9fc3 100644
+--- a/src/styles.css
++++ b/src/styles.css
+@@ -404,3 +404,14 @@ input,select,textarea{border-color:#d8dee7;border-radius:10px;background:#fff;mi
+ .fjs-edge-label span{display:block;width:100%}.fjs-edge-label.selected{border-color:#4055c7;box-shadow:0 0 0 1px #4055c7}
+ .print-graph-frame{background:#f8fafc;border:1px solid #d1dbe5;border-radius:6px;overflow:hidden}.print-graph{display:block;width:100%;height:auto;max-height:168mm}
+ .print-report-head h1{font-size:24px;letter-spacing:-.025em;font-weight:650;color:#172438}.print-report-head p,.print-detail-card p{color:#4b5c70}.print-detail-card{border-color:#d1dbe5;border-radius:6px}.print-detail-card-head span{white-space:normal}
++
++/* RC12.16 — data safety: changed-in-another-tab warning and storage status */
++.external-change-banner{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:1700;width:min(620px,calc(100% - 28px));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff7e8;color:#5c3d05;border:1px solid #ecd39d;border-radius:14px;padding:11px 12px 11px 14px;box-shadow:0 18px 44px rgba(17,24,39,.16)}
++.external-change-banner>div{display:flex;flex-direction:column;gap:3px;min-width:0}.external-change-banner strong{font-size:10px}.external-change-banner span{font-size:8.5px;line-height:1.45;color:#7a5612}
++@media(max-width:720px){.external-change-banner{grid-template-columns:auto minmax(0,1fr)}.external-change-banner>.button{grid-column:2;justify-self:start}}
++.storage-status{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:9px 10px;border-radius:10px;font-size:8.5px;line-height:1.45;border:1px solid}.storage-status strong{display:block;font-size:9.5px;margin-bottom:2px}.storage-status.ok{background:#eef8f4;border-color:#d2e9df;color:#17624f}.storage-status.warn{background:#fff7e8;border-color:#ecdcb9;color:#7a5612}.storage-status .button{margin-top:7px}
++.recovery-reason{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#eef1f5;color:#5f6976;font-size:7px;font-weight:750;text-transform:uppercase;letter-spacing:.05em}
++/* RC12.16 — settings polish: native checkboxes and inventory text follow the compact settings scale */
++.settings-card .toggle-row input[type=checkbox]{width:16px!important;height:16px!important;min-height:0!important;flex:0 0 auto;margin:0;padding:0;accent-color:#4f63dc;box-shadow:none!important}
++.settings-card .toggle-row span{flex:1}
++.inventory-row strong{font-size:11px;line-height:1.3}.inventory-row span{font-size:9px;line-height:1.4;color:#6b7684}.inventory-row svg{width:15px;height:15px;flex:0 0 auto;margin-top:1px;color:#7a8594}

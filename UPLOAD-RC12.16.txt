@@ -1,0 +1,13 @@
+RC12.16 - DATA SAFETY FOR LOCAL WORK
+
+Upload the contents of this ZIP to the root of the GitHub repository and overwrite matching files.
+(Alternative: git apply rc12.16.patch from the repository root.)
+Suggested commit:
+Protect unsaved editor work and improve local recovery in RC12.16
+
+After GitHub Actions is green, test:
+1. Open a journey: it should say Saved locally until you change something.
+2. Change something, press Ctrl/Cmd+K and choose Go to Settings: you should be asked first.
+3. Try to close the tab with unsaved changes: the browser should ask.
+4. Settings > Autosave: check whether local storage is protected.
+5. Open the app in two tabs, change the workspace name in one: the other shows a warning.

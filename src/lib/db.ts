@@ -1,17 +1,18 @@
 import { openDB } from 'idb';
 import type { Workspace } from '../types/domain';
 import { normalizeWorkspace } from './migrate';
+import { recoveryKeysToDelete, shouldCreateAutosaveSnapshot, type RecoveryReason } from './recoveryPolicy';
 
 const DB_NAME = 'famme-journey-studio';
 const WORKSPACE_STORE = 'workspace';
 const RECOVERY_STORE = 'recovery';
 const MIGRATION_STORE = 'migration-backup';
 const KEY = 'active';
-const RECOVERY_LIMIT = 5;
 
 export interface RecoverySnapshot {
   key: string;
   createdAt: string;
+  reason?: RecoveryReason;
   workspace: Workspace;
 }
 
@@ -34,19 +35,43 @@ export async function loadWorkspace(): Promise<Workspace | null> {
   return normalizeWorkspace(raw);
 }
 
-async function addRecoverySnapshot(workspace: Workspace): Promise<void> {
+async function addRecoverySnapshot(workspace: Workspace, reason: RecoveryReason): Promise<void> {
   const db = await dbPromise;
   const key = `${Date.now()}-${workspace.id}`;
-  await db.put(RECOVERY_STORE, { key, createdAt: new Date().toISOString(), workspace: structuredClone(workspace) } satisfies RecoverySnapshot, key);
-  const keys = (await db.getAllKeys(RECOVERY_STORE)).map(String).sort().reverse();
-  await Promise.all(keys.slice(RECOVERY_LIMIT).map(oldKey => db.delete(RECOVERY_STORE, oldKey)));
+  await db.put(RECOVERY_STORE, { key, createdAt: new Date().toISOString(), reason, workspace: structuredClone(workspace) } satisfies RecoverySnapshot, key);
+  const keys = (await db.getAllKeys(RECOVERY_STORE)).map(String);
+  await Promise.all(recoveryKeysToDelete(keys).map(oldKey => db.delete(RECOVERY_STORE, oldKey)));
 }
 
-export async function saveWorkspace(workspace: Workspace): Promise<void> {
+async function latestRecoveryCreatedAt(): Promise<string | undefined> {
+  const snapshots = await listRecoverySnapshots();
+  return snapshots[0]?.createdAt;
+}
+
+// Saves are chained so an autosave and a visibility/save-now flush can never interleave
+// their read-previous / write-current steps.
+let saveQueue: Promise<void> = Promise.resolve();
+
+export function saveWorkspace(workspace: Workspace): Promise<void> {
+  const run = async () => {
+    const db = await dbPromise;
+    const previous = (await db.get(WORKSPACE_STORE, KEY)) as Workspace | undefined;
+    if (previous && previous.updatedAt !== workspace.updatedAt && shouldCreateAutosaveSnapshot(await latestRecoveryCreatedAt(), Date.now())) {
+      await addRecoverySnapshot(previous, 'autosave');
+    }
+    await db.put(WORKSPACE_STORE, workspace, KEY);
+  };
+  const next = saveQueue.then(run, run);
+  saveQueue = next.catch(() => undefined);
+  return next;
+}
+
+/** Always stores the currently saved workspace as a recovery point, e.g. before an import replaces it. */
+export async function createSafetySnapshot(reason: Exclude<RecoveryReason, 'autosave'>): Promise<void> {
+  await saveQueue;
   const db = await dbPromise;
-  const previous = (await db.get(WORKSPACE_STORE, KEY)) as Workspace | undefined;
-  if (previous && previous.updatedAt !== workspace.updatedAt) await addRecoverySnapshot(previous);
-  await db.put(WORKSPACE_STORE, workspace, KEY);
+  const current = (await db.get(WORKSPACE_STORE, KEY)) as Workspace | undefined;
+  if (current) await addRecoverySnapshot(current, reason);
 }
 
 export async function listRecoverySnapshots(): Promise<RecoverySnapshot[]> {
@@ -59,13 +84,15 @@ export async function restoreRecoverySnapshot(key: string): Promise<Workspace | 
   const db = await dbPromise;
   const row = await db.get(RECOVERY_STORE, key) as RecoverySnapshot | undefined;
   if (!row?.workspace) return null;
+  await createSafetySnapshot('before-restore');
   const normalized = normalizeWorkspace(row.workspace);
   await db.put(WORKSPACE_STORE, normalized, KEY);
   return normalized;
 }
 
 export async function restoreLatestRecovery(): Promise<Workspace | null> {
-  const snapshots = await listRecoverySnapshots();
+  // Skip snapshots taken just before a previous restore: in crash recovery those hold the state that crashed.
+  const snapshots = (await listRecoverySnapshots()).filter(snapshot => snapshot.reason !== 'before-restore');
   return snapshots[0] ? restoreRecoverySnapshot(snapshots[0].key) : null;
 }
 

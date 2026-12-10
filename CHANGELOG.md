@@ -1,3 +1,12 @@
+## 2.0.0-rc.12.16 - 2026-12-10
+- Protects unsaved journey and template editor drafts against tab close/reload, command palette navigation, workspace import and app update.
+- Adds an unsaved-changes indicator and close confirmation to the template editor.
+- Spaces recovery snapshots (at most one per five minutes, 12 kept) and always snapshots before import, restore and clearing local data.
+- Serializes local saves so autosave and save-on-hide cannot interleave.
+- Requests persistent browser storage and shows the protection status in Settings.
+- Warns when another tab saved the same workspace.
+- No schema or portable file format changes.
+
 ## 2.0.0-rc.12.15 - 2026-12-03
 - Editorial design refresh based on Diagram Design principles and the existing Journey Studio identity.
 - Introduces shared diagram geometry and a unified localized SVG/PNG/Print renderer.

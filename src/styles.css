@@ -404,3 +404,14 @@ input,select,textarea{border-color:#d8dee7;border-radius:10px;background:#fff;mi
 .fjs-edge-label span{display:block;width:100%}.fjs-edge-label.selected{border-color:#4055c7;box-shadow:0 0 0 1px #4055c7}
 .print-graph-frame{background:#f8fafc;border:1px solid #d1dbe5;border-radius:6px;overflow:hidden}.print-graph{display:block;width:100%;height:auto;max-height:168mm}
 .print-report-head h1{font-size:24px;letter-spacing:-.025em;font-weight:650;color:#172438}.print-report-head p,.print-detail-card p{color:#4b5c70}.print-detail-card{border-color:#d1dbe5;border-radius:6px}.print-detail-card-head span{white-space:normal}
+
+/* RC12.16 — data safety: changed-in-another-tab warning and storage status */
+.external-change-banner{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:1700;width:min(620px,calc(100% - 28px));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff7e8;color:#5c3d05;border:1px solid #ecd39d;border-radius:14px;padding:11px 12px 11px 14px;box-shadow:0 18px 44px rgba(17,24,39,.16)}
+.external-change-banner>div{display:flex;flex-direction:column;gap:3px;min-width:0}.external-change-banner strong{font-size:10px}.external-change-banner span{font-size:8.5px;line-height:1.45;color:#7a5612}
+@media(max-width:720px){.external-change-banner{grid-template-columns:auto minmax(0,1fr)}.external-change-banner>.button{grid-column:2;justify-self:start}}
+.storage-status{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:9px 10px;border-radius:10px;font-size:8.5px;line-height:1.45;border:1px solid}.storage-status strong{display:block;font-size:9.5px;margin-bottom:2px}.storage-status.ok{background:#eef8f4;border-color:#d2e9df;color:#17624f}.storage-status.warn{background:#fff7e8;border-color:#ecdcb9;color:#7a5612}.storage-status .button{margin-top:7px}
+.recovery-reason{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#eef1f5;color:#5f6976;font-size:7px;font-weight:750;text-transform:uppercase;letter-spacing:.05em}
+/* RC12.16 — settings polish: native checkboxes and inventory text follow the compact settings scale */
+.settings-card .toggle-row input[type=checkbox]{width:16px!important;height:16px!important;min-height:0!important;flex:0 0 auto;margin:0;padding:0;accent-color:#4f63dc;box-shadow:none!important}
+.settings-card .toggle-row span{flex:1}
+.inventory-row strong{font-size:11px;line-height:1.3}.inventory-row span{font-size:9px;line-height:1.4;color:#6b7684}.inventory-row svg{width:15px;height:15px;flex:0 0 auto;margin-top:1px;color:#7a8594}

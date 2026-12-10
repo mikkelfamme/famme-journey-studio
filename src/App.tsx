@@ -18,6 +18,8 @@ import { CommandPalette, type CommandAction } from './components/CommandPalette'
 import { HelpDrawer } from './components/HelpDrawer';
 import { ImportPreviewDialog } from './components/ImportPreviewDialog';
 import { UpdateToast } from './components/UpdateToast';
+import { ExternalChangeBanner } from './components/ExternalChangeBanner';
+import { confirmDiscardUnsaved } from './lib/unsavedGuard';
 import { useWorkspace } from './store/WorkspaceContext';
 import { downloadWorkspace, importPreview, parseStudioDataFile, type StudioImport, type StudioImportPreview } from './lib/files';
 import { journeyFromTemplate } from './lib/workspace';
@@ -29,7 +31,7 @@ interface PendingImport { imported: StudioImport; preview: StudioImportPreview }
 type JourneyOpenState = { journey: Journey; mode: 'edit' | 'view'; nodeId?: string } | null;
 
 export default function App() {
-  const { workspace, loading, saveState, lastSavedAt, saveError, setWorkspace, updateWorkspace, saveNow } = useWorkspace();
+  const { workspace, loading, saveState, lastSavedAt, saveError, replaceWorkspace, updateWorkspace, saveNow } = useWorkspace();
   const { t } = useI18n();
   const [view, setView] = useState<AppView>('journeys');
   const [openJourney, setOpenJourney] = useState<JourneyOpenState>(null);
@@ -49,10 +51,16 @@ export default function App() {
     }
   }
 
-  function applyImport(imported: StudioImport) {
+  /** Runs an action that would close an open editor, asking first if it has unsaved changes. */
+  function leaveEditor(action: () => void) {
+    return () => { if (confirmDiscardUnsaved()) action(); };
+  }
+
+  async function applyImport(imported: StudioImport) {
+    if (imported.kind === 'workspace' && !confirmDiscardUnsaved()) return;
     setPendingImport(null);
     if (imported.kind === 'workspace') {
-      setWorkspace(imported.workspace);
+      await replaceWorkspace(imported.workspace);
       setOpenJourney(null);
       setOpenTemplate(null);
       setView('journeys');
@@ -72,6 +80,7 @@ export default function App() {
 
   function newJourney() {
     if (!workspace) return;
+    if (!confirmDiscardUnsaved()) return;
     const template = workspace.templates[0];
     if (!template) return;
     const name = window.prompt('Journey name', 'New customer journey');
@@ -84,26 +93,26 @@ export default function App() {
   const commands = useMemo<CommandAction[]>(() => {
     if (!workspace) return [];
     const viewLabels: Array<[AppView, string]> = [['journeys',t('nav.journeys')],['master',t('nav.master')],['insights',t('nav.insights')],['templates',t('nav.templates')],['components',t('nav.components')],['share',t('nav.share')],['settings',t('nav.settings')],['about',t('nav.about')]];
-    const actions: CommandAction[] = viewLabels.map(([id,label]) => ({ id:`view-${id}`, label:`Go to ${label}`, group:'Navigation', keywords:id, run:()=>{setOpenJourney(null);setOpenTemplate(null);setView(id);} }));
+    const actions: CommandAction[] = viewLabels.map(([id,label]) => ({ id:`view-${id}`, label:`Go to ${label}`, group:'Navigation', keywords:id, run:leaveEditor(()=>{setOpenJourney(null);setOpenTemplate(null);setView(id);}) }));
     actions.unshift({ id:'new-journey', label:t('topbar.newJourney'), group:'Create', run:newJourney });
     actions.push({ id:'import', label:t('topbar.import'), group:'Workspace', run:()=>inputRef.current?.click() });
     actions.push({ id:'export', label:t('topbar.export'), group:'Workspace', run:()=>downloadWorkspace(workspace) });
     if (!openJourney && !openTemplate) actions.push({ id:'save-now', label:t('settings.saveNow'), group:'Workspace', shortcut:'Ctrl/⌘ S', run:()=>void saveNow() });
     actions.push({ id:'help', label:'Open contextual help', group:'Help', shortcut:'?', run:()=>setHelpOpen(true) });
     for (const journey of workspace.journeys) {
-      actions.push({ id:`journey-edit-${journey.id}`, label:`${t('journeys.edit')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:()=>setOpenJourney({ journey, mode:'edit' }) });
-      actions.push({ id:`journey-view-${journey.id}`, label:`${t('journeys.view')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:()=>setOpenJourney({ journey, mode:'view' }) });
+      actions.push({ id:`journey-edit-${journey.id}`, label:`${t('journeys.edit')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'edit' })) });
+      actions.push({ id:`journey-view-${journey.id}`, label:`${t('journeys.view')}: ${journey.name}`, group:'Open journey', keywords:`${journey.audience} ${journey.product} ${journey.status}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'view' })) });
       for (const node of journey.nodes) {
         const tracking = node.data.tracking.map(item => `${item.platform} ${item.event} ${item.status}`).join(' ');
         const creatives = node.data.creatives.map(item => `${item.name} ${item.format} ${item.headline ?? ''} ${item.finalUrl ?? ''}`).join(' ');
-        actions.push({ id:`node-${journey.id}-${node.id}`, label:`${node.data.label} · ${journey.name}`, group:'Journey content', keywords:`${node.data.type} ${node.data.stage} ${node.data.description ?? ''} ${node.data.url ?? ''} ${tracking} ${creatives}`, run:()=>setOpenJourney({ journey, mode:'view', nodeId:node.id }) });
+        actions.push({ id:`node-${journey.id}-${node.id}`, label:`${node.data.label} · ${journey.name}`, group:'Journey content', keywords:`${node.data.type} ${node.data.stage} ${node.data.description ?? ''} ${node.data.url ?? ''} ${tracking} ${creatives}`, run:leaveEditor(()=>setOpenJourney({ journey, mode:'view', nodeId:node.id })) });
       }
     }
     for (const template of workspace.templates) {
-      actions.push({ id:`template-${template.id}`, label:`Edit template: ${template.name}`, group:'Templates', keywords:`${template.category} ${template.scope} ${template.tags.join(' ')} ${template.author}`, run:()=>setOpenTemplate(template) });
+      actions.push({ id:`template-${template.id}`, label:`Edit template: ${template.name}`, group:'Templates', keywords:`${template.category} ${template.scope} ${template.tags.join(' ')} ${template.author}`, run:leaveEditor(()=>{setOpenJourney(null);setOpenTemplate(template);}) });
     }
-    if (openJourney) actions.unshift({ id:'close-journey', label:'Close current journey', group:'Journey', run:()=>setOpenJourney(null) });
-    if (openTemplate) actions.unshift({ id:'close-template', label:'Close template editor', group:'Templates', run:()=>setOpenTemplate(null) });
+    if (openJourney) actions.unshift({ id:'close-journey', label:'Close current journey', group:'Journey', run:leaveEditor(()=>setOpenJourney(null)) });
+    if (openTemplate) actions.unshift({ id:'close-template', label:'Close template editor', group:'Templates', run:leaveEditor(()=>setOpenTemplate(null)) });
     return actions;
   }, [workspace, openJourney, openTemplate, saveNow, t]);
 
@@ -128,7 +137,7 @@ export default function App() {
   if (!workspace) return <><Onboarding/><UpdateToast/></>;
 
   const hiddenInput = <input ref={inputRef} hidden type="file" accept=".fjs,.json,application/json" onChange={event => { void readImport(event.target.files?.[0]); event.currentTarget.value=''; }}/>;
-  const overlays = <>{hiddenInput}<CommandPalette open={commandOpen} actions={commands} onClose={()=>setCommandOpen(false)}/>{pendingImport && <ImportPreviewDialog imported={pendingImport.imported} preview={pendingImport.preview} onCancel={()=>setPendingImport(null)} onConfirm={applyImport}/>}</>;
+  const overlays = <>{hiddenInput}<CommandPalette open={commandOpen} actions={commands} onClose={()=>setCommandOpen(false)}/>{pendingImport && <ImportPreviewDialog imported={pendingImport.imported} preview={pendingImport.preview} onCancel={()=>setPendingImport(null)} onConfirm={imported=>void applyImport(imported)}/>}<ExternalChangeBanner/></>;
 
   if (openTemplate) {
     const currentTemplate = workspace.templates.find(template => template.id === openTemplate.id) ?? openTemplate;

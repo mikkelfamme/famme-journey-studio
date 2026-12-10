@@ -1,6 +1,7 @@
 import { CheckCircle2, DownloadCloud, Loader2, X } from 'lucide-react';
 import { APP_VERSION } from '../lib/appMeta';
 import { useAppUpdate } from '../lib/useAppUpdate';
+import { confirmDiscardUnsaved } from '../lib/unsavedGuard';
 
 export function UpdateToast() {
   const { updateAvailable, offlineReady, updating, applyUpdate, dismissOfflineReady } = useAppUpdate();
@@ -13,7 +14,7 @@ export function UpdateToast() {
         <strong>New version ready</strong>
         <span>Your local workspaces stay on this device. Update Journey Studio by Famme when you are ready.</span>
       </div>
-      <button className="button primary compact" onClick={()=>void applyUpdate()} disabled={updating}>
+      <button className="button primary compact" onClick={()=>{ if (confirmDiscardUnsaved()) void applyUpdate(); }} disabled={updating}>
         {updating ? <><Loader2 size={14}/> Updating…</> : 'Update now'}
       </button>
     </aside>;

@@ -1,11 +1,23 @@
 export const APP_NAME = 'Journey Studio by Famme';
 export const APP_SHORT_NAME = 'Journey Studio';
-export const APP_VERSION = '2.0.0-rc.12.15';
+export const APP_VERSION = '2.0.0-rc.12.16';
 export const APP_AUTHOR = 'Mikkel Famme';
 export const APP_BRAND = 'BY FAMME';
-export const APP_RELEASE_DATE = '2026-12-03';
+export const APP_RELEASE_DATE = '2026-12-10';
 
 export const APP_RELEASE_NOTES = [
+  {
+    version: '2.0.0-rc.12.16',
+    title: 'Data safety for local work',
+    items: [
+      'Unsaved journey and template editor changes are protected: closing or reloading the tab, the command palette, imports and app updates now ask before discarding them.',
+      'The template editor shows Unsaved / Saved locally and asks before closing with unsaved changes.',
+      'Recovery snapshots are spaced at most every five minutes and 12 are kept, so they cover a real working period instead of the last few seconds.',
+      'A recovery point is always written before a workspace import, a restore or clearing local data; crash recovery skips the snapshot of the crashed state.',
+      'Journey Studio asks the browser to protect local data from automatic eviction and shows the status in Settings.',
+      'A warning appears when another open tab saves the same workspace, so changes are not silently overwritten.'
+    ]
+  },
   {
     version: '2.0.0-rc.12.15',
     title: 'Editorial diagram design and shared routing',

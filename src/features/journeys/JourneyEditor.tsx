@@ -45,6 +45,7 @@ import { normalizeJourneyEdgeHandles } from '../../lib/flowHandles';
 import { areNodesAdjacent } from '../../lib/graphGeometry';
 import { planDiagram } from '../../lib/diagramGeometry';
 import { DIAGRAM } from '../../lib/diagramDesign';
+import { useUnsavedGuard } from '../../lib/unsavedGuard';
 
 const nodeTypes = { journey: JourneyNodeComponent };
 const edgeTypes = { journeyEdge: JourneyEdgeComponent };
@@ -59,6 +60,7 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
   const draft = draftHistory.value;
   const setDraft = draftHistory.set;
   const setDraftTransient = draftHistory.setTransient;
+  useUnsavedGuard(draftHistory.canUndo, t('guard.journeyUnsaved'));
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [inspectorMode, setInspectorMode] = useState<InspectorMode>('properties');
@@ -86,7 +88,9 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
   }, [journey.id, initialNodeId]);
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
-    const setter = changes.every(change => change.type === 'select') ? setDraftTransient : setDraft;
+    // Selection and XYFlow's own size measurements (emitted on mount) are not user edits:
+    // keep them out of undo history so a freshly opened journey is not marked unsaved.
+    const setter = changes.every(change => change.type === 'select' || change.type === 'dimensions') ? setDraftTransient : setDraft;
     setter(d => ({ ...d, nodes: applyNodeChanges(changes, d.nodes) as Journey['nodes'] }));
   }, [setDraft, setDraftTransient]);
   const onEdgesChange = useCallback((changes: EdgeChange[]) => {
@@ -400,7 +404,7 @@ export function JourneyEditor({ journey, initialNodeId, onClose }: { journey: Jo
   }
 
   function closeEditor() {
-    if (draftHistory.canUndo && !window.confirm('Close this journey without saving the latest editor changes?')) return;
+    if (draftHistory.canUndo && !window.confirm(t('guard.journeyUnsaved'))) return;
     onClose();
   }
 

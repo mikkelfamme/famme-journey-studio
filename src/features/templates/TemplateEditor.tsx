@@ -20,6 +20,7 @@ import { normalizeJourneyEdgeHandles } from '../../lib/flowHandles';
 import { planDiagram } from '../../lib/diagramGeometry';
 import { DIAGRAM } from '../../lib/diagramDesign';
 import { JourneyEdgeComponent } from '../journeys/JourneyEdge';
+import { useUnsavedGuard } from '../../lib/unsavedGuard';
 
 const nodeTypes = { journey: JourneyNodeComponent };
 const edgeTypes = { journeyEdge: JourneyEdgeComponent };
@@ -45,6 +46,13 @@ export function TemplateEditor({ template, onClose }: { template: JourneyTemplat
     initial.edges = normalizeJourneyEdgeHandles(initial.nodes, initial.edges);
     return initial;
   });
+  // Selection, measured size and other XYFlow runtime fields are ignored so only real edits count as unsaved.
+  const signature = (value: JourneyTemplate) => JSON.stringify({ ...value, updatedAt: undefined, nodes: value.nodes.map(node => ({ id: node.id, position: node.position, data: node.data })), edges: value.edges.map(edge => ({ id: edge.id, source: edge.source, target: edge.target, sourceHandle: edge.sourceHandle, targetHandle: edge.targetHandle, label: edge.label, data: edge.data })) });
+  const [savedSignature, setSavedSignature] = useState(() => signature(draft));
+  const draftSignature = useMemo(() => signature(draft), [draft]);
+  const dirty = draftSignature !== savedSignature;
+  useUnsavedGuard(dirty, t('guard.templateUnsaved'));
+  function close() { if (!dirty || window.confirm(t('guard.templateUnsaved'))) onClose(); }
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [canvasViewport, setCanvasViewport] = useState<CanvasViewport>({ x:0,y:0,zoom:1 });
@@ -92,7 +100,7 @@ export function TemplateEditor({ template, onClose }: { template: JourneyTemplat
 
   function tidy() { const laid=compactStageLayout(asJourney(draft)); setDraft(current=>({...current,nodes:laid.nodes,edges:laid.edges,layoutOrientation:laid.layoutOrientation})); window.setTimeout(()=>flowInstance?.fitView({padding:.18,duration:250,minZoom:.4,maxZoom:1.05}),0); }
   function setFunnelOrientation(orientation: FunnelOrientation) { const laid=changeFunnelOrientation(asJourney(draft),orientation); setDraft(current=>({...current,layoutOrientation:orientation,nodes:laid.nodes,edges:laid.edges})); window.setTimeout(()=>flowInstance?.fitView({padding:.18,duration:250,minZoom:.35,maxZoom:1.05}),0); }
-  function save() { const stamp=new Date().toISOString(); updateWorkspace(ws=>({...ws,templates:ws.templates.map(item=>item.id===draft.id?{...draft,updatedAt:stamp}:item)})); setDraft(current=>({...current,updatedAt:stamp})); }
+  function save() { const stamp=new Date().toISOString(); updateWorkspace(ws=>({...ws,templates:ws.templates.map(item=>item.id===draft.id?{...draft,updatedAt:stamp}:item)})); setDraft(current=>({...current,updatedAt:stamp})); setSavedSignature(draftSignature); }
   function setMeta<K extends keyof JourneyTemplate>(key: K, value: JourneyTemplate[K]) { setDraft(current=>({...current,[key]:value})); }
 
   const stageMismatchCount = useMemo(() => draft.nodes.filter(node => isStageMismatch(node.data.stage, node.position, draft.layoutOrientation ?? 'horizontal')).length, [draft.nodes, draft.layoutOrientation]);
@@ -105,7 +113,7 @@ export function TemplateEditor({ template, onClose }: { template: JourneyTemplat
 
   return <div className="editor-screen template-editor-screen">
     <div className="editor-topbar">
-      <div className="editor-topbar-left"><button className="icon-button" onClick={onClose}><ArrowLeft size={18}/></button><div className="editor-title"><strong>{draft.name}</strong><span>{t('templateEditor.title')} · {draft.nodes.length} {t('templateEditor.nodes')} · v{draft.version}</span></div></div>
+      <div className="editor-topbar-left"><button className="icon-button" onClick={close} aria-label={t('guard.back')}><ArrowLeft size={18}/></button><div className="editor-title"><strong>{draft.name}</strong><span>{t('templateEditor.title')} · {draft.nodes.length} {t('templateEditor.nodes')} · v{draft.version}</span></div><span className={`editor-save-state ${dirty ? 'dirty' : 'clean'}`}>{dirty ? t('editor.unsaved') : t('editor.savedLocally')}</span></div>
       <div className="editor-actions">{stageMismatchCount>0&&<button className="stage-guardrail-warning" onClick={tidy} title={t('editor.stageMismatchHelp')}><AlertTriangle size={12}/>{stageMismatchCount} {t('editor.stageMismatch')}</button>}<button className="button" onClick={()=>flowInstance?.fitView({padding:.18,duration:250,minZoom:.4,maxZoom:1.05})}><Maximize2 size={15}/> {t('templateEditor.fit')}</button><button className="button" onClick={tidy}><LayoutGrid size={15}/> {t('templateEditor.tidy')}</button><label className="funnel-orientation-control"><span>{t('editor.orientation')}</span><select value={draft.layoutOrientation ?? 'horizontal'} onChange={e=>setFunnelOrientation(e.target.value as FunnelOrientation)}><option value="horizontal">{t('editor.horizontal')}</option><option value="vertical">{t('editor.vertical')}</option></select></label><button className="button" onClick={()=>downloadJourneyTemplate(draft)}><Share2 size={15}/> {t('templateEditor.share')}</button><button className="button primary" onClick={save}><Save size={15}/> {t('templateEditor.save')}</button></div>
     </div>
     <div className="editor-layout template-editor-layout">
